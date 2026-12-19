@@ -1,9 +1,12 @@
 import { useFrame, type ThreeEvent } from '@react-three/fiber'
-import { useRef } from 'react'
+import { Suspense, useRef, useState } from 'react'
 import { MathUtils, type Group } from 'three'
 import type { Character as CharacterData, Look } from '../config/characters'
+import { USE_MODI_MODEL } from '../config/flags'
 import { LAYOUTS, type Mode } from '../config/layout'
 import { Mat } from './Mat'
+import { ModelBoundary } from './ModelBoundary'
+import { ModiModel } from './ModiModel'
 
 /** Head-centre height above the seat (or above the hips for the standing seller). */
 export const HEAD_ABOVE_SEAT = 0.83
@@ -134,19 +137,24 @@ function Head({ look }: { look: Look }) {
   )
 }
 
-interface ArmProps { side: 1 | -1; look: Look; refGroup?: React.Ref<Group>; children?: React.ReactNode }
+interface ArmProps { side: 1 | -1; look: Look; refGroup?: React.Ref<Group>; children?: React.ReactNode; bare?: boolean }
 
-function Arm({ side, look, refGroup, children }: ArmProps) {
+/** `bare` keeps the joint and whatever it holds, without drawing the arm. */
+function Arm({ side, look, refGroup, children, bare }: ArmProps) {
   return (
     <group ref={refGroup} position={[side * 0.23 * look.build, 0.44, 0]} rotation={[-0.45, 0, side * 0.16]}>
-      <mesh position-y={-0.17} castShadow>
-        <capsuleGeometry args={[0.062, 0.25, 4, 10]} />
-        <Mat color={look.top} />
-      </mesh>
-      <mesh position-y={-0.36}>
-        <sphereGeometry args={[0.063, 12, 10]} />
-        <Mat color={look.skin} />
-      </mesh>
+      {!bare && (
+        <>
+          <mesh position-y={-0.17} castShadow>
+            <capsuleGeometry args={[0.062, 0.25, 4, 10]} />
+            <Mat color={look.top} />
+          </mesh>
+          <mesh position-y={-0.36}>
+            <sphereGeometry args={[0.063, 12, 10]} />
+            <Mat color={look.skin} />
+          </mesh>
+        </>
+      )}
       {children}
     </group>
   )
@@ -192,6 +200,10 @@ export function Character({ data, index, mode, active, turn, focused, reducedMot
   const [x, y, z] = data[mode].head
   const seller = data.side === 'seller'
   const seatY = y - HEAD_ABOVE_SEAT
+  const [modelFailed, setModelFailed] = useState(false)
+  const model = seller && USE_MODI_MODEL && !modelFailed
+  // Top of the placeholder's hair, so the model can stand just as tall, soles on the floor.
+  const crown = y + HEAD_R * 1.04 * look.headShape[1] * layout.headScale
 
   const toCamera = Math.atan2(layout.camera[0] - x, layout.camera[2] - z)
   // Seated characters face across the V, turned enough that the face still reads.
@@ -258,36 +270,40 @@ export function Character({ data, index, mode, active, turn, focused, reducedMot
       </mesh>
 
       <group ref={torso}>
-        <mesh position-y={0.27} scale={[look.build, 1, look.build * 0.85]} castShadow receiveShadow>
-          <cylinderGeometry args={[0.17, 0.23, 0.54, 20]} />
-          <Mat color={look.top} />
-        </mesh>
-        <mesh position-y={0.52} scale={[look.build, 0.55, look.build * 0.85]}>
-          <sphereGeometry args={[0.17, 20, 12]} />
-          <Mat color={look.top} />
-        </mesh>
-        {look.jacket && (
-          <mesh position-y={0.28} scale={[look.build, 1, look.build * 0.85]}>
-            <cylinderGeometry args={[0.185, 0.245, 0.46, 20, 1, true, 0.42, Math.PI * 2 - 0.84]} />
-            <Mat color={look.jacket} side={2} />
-          </mesh>
-        )}
-        {look.drape && (
-          <group position={[0, 0.3, 0.02]} rotation-z={-0.62} scale={[look.build, 1, look.build]}>
-            <mesh>
-              <cylinderGeometry args={[0.235, 0.235, 0.17, 24, 1, true]} />
-              <Mat color={look.drape.color} side={2} />
+        {!model && (
+          <>
+            <mesh position-y={0.27} scale={[look.build, 1, look.build * 0.85]} castShadow receiveShadow>
+              <cylinderGeometry args={[0.17, 0.23, 0.54, 20]} />
+              <Mat color={look.top} />
             </mesh>
-            {[-0.09, 0.09].map((dy) => (
-              <mesh key={dy} position-y={dy} rotation-x={Math.PI / 2}>
-                <torusGeometry args={[0.237, 0.014, 6, 32]} />
-                <Mat color={look.drape!.border} />
+            <mesh position-y={0.52} scale={[look.build, 0.55, look.build * 0.85]}>
+              <sphereGeometry args={[0.17, 20, 12]} />
+              <Mat color={look.top} />
+            </mesh>
+            {look.jacket && (
+              <mesh position-y={0.28} scale={[look.build, 1, look.build * 0.85]}>
+                <cylinderGeometry args={[0.185, 0.245, 0.46, 20, 1, true, 0.42, Math.PI * 2 - 0.84]} />
+                <Mat color={look.jacket} side={2} />
               </mesh>
-            ))}
-          </group>
+            )}
+            {look.drape && (
+              <group position={[0, 0.3, 0.02]} rotation-z={-0.62} scale={[look.build, 1, look.build]}>
+                <mesh>
+                  <cylinderGeometry args={[0.235, 0.235, 0.17, 24, 1, true]} />
+                  <Mat color={look.drape.color} side={2} />
+                </mesh>
+                {[-0.09, 0.09].map((dy) => (
+                  <mesh key={dy} position-y={dy} rotation-x={Math.PI / 2}>
+                    <torusGeometry args={[0.237, 0.014, 6, 32]} />
+                    <Mat color={look.drape!.border} />
+                  </mesh>
+                ))}
+              </group>
+            )}
+          </>
         )}
-        <Arm side={-1} look={look} />
-        <Arm side={1} look={look} refGroup={rightArm}>
+        <Arm side={-1} look={look} bare={model} />
+        <Arm side={1} look={look} refGroup={rightArm} bare={model}>
           {seller && (
             <group ref={kettle} position={[0.02, -0.44, 0]} visible={false}>
               <group position-x={-0.14}>
@@ -303,11 +319,19 @@ export function Character({ data, index, mode, active, turn, focused, reducedMot
           )}
         </Arm>
         <group ref={head} position-y={HEAD_ABOVE_SEAT} scale={layout.headScale}>
-          <Head look={look} />
+          {!model && <Head look={look} />}
         </group>
       </group>
 
-      {[-1, 1].map((s) =>
+      {model && (
+        <ModelBoundary onError={() => setModelFailed(true)}>
+          <Suspense fallback={null}>
+            <ModiModel feetY={-seatY} height={crown} torso={torso} head={head} reducedMotion={reducedMotion} />
+          </Suspense>
+        </ModelBoundary>
+      )}
+
+      {!model && [-1, 1].map((s) =>
         seller ? (
           <mesh key={s} position={[s * 0.1, -seatY / 2, 0]} castShadow>
             <cylinderGeometry args={[0.085, 0.07, seatY, 10]} />
