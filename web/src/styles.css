@@ -1,0 +1,54 @@
+:root { font-family: system-ui, -apple-system, "Segoe UI", sans-serif; color: #fff4dc; background: #0e1430; }
+* { box-sizing: border-box; margin: 0; }
+html, body, #root, main { width: 100%; height: 100%; overflow: hidden; }
+main { position: fixed; inset: 0; height: 100dvh; touch-action: none; -webkit-user-select: none; user-select: none; }
+
+.notice { position: fixed; inset: 0; display: grid; place-content: center; justify-items: center; gap: 16px; padding: 24px; text-align: center; background: #0e1430; }
+button { font: inherit; color: #1b1206; background: #ffd166; border: 0; border-radius: 8px; padding: 10px 16px; cursor: pointer; }
+
+.parody { position: absolute; pointer-events: none; left: 12px; top: calc(12px + env(safe-area-inset-top)); font-size: 12px; padding: 3px 8px; border-radius: 6px; background: #0e1430cc; text-shadow: 0 1px 4px #000; }
+
+/* The shared display: a wooden valve radio with a lit amber dial. */
+.radio { position: absolute; left: 50%; bottom: calc(14px + env(safe-area-inset-bottom)); transform: translateX(-50%); display: flex; gap: 7px; width: 420px; height: 104px; padding: 7px; border: 1px solid #b98a45; border-radius: 18px 18px 10px 10px; background: repeating-linear-gradient(92deg, #0000 0 9px, #0000001f 9px 11px), linear-gradient(#6b3b20, #3d2011 60%, #2a150b); box-shadow: inset 0 1px 0 #e8b86a66, 0 10px 26px #000b, 0 0 30px #ff9d2e1f; font-family: Rockwell, "American Typewriter", "Roboto Slab", Georgia, serif; color: #ffc766; }
+.radio-grille { flex: 0 0 34px; border-radius: 9px; border: 1px solid #a87b3c; background: repeating-linear-gradient(#160b05 0 3px, #8a6232 3px 5px); }
+.radio-glass { position: relative; flex: 1; min-width: 0; display: flex; flex-direction: column; justify-content: center; padding: 9px 10px 4px; border: 1px solid #c99a52; border-radius: 9px; background: radial-gradient(120% 100% at 50% 0, #4a2a0e, #1d1008 70%); box-shadow: inset 0 0 18px #ff9d2e33; text-shadow: 0 0 8px #ff9d2e80; }
+.radio-dial { position: absolute; left: 10px; right: 10px; top: 4px; height: 5px; background: repeating-linear-gradient(90deg, #ffc76699 0 1px, #0000 1px 9px); }
+.radio-dial i { position: absolute; top: -1px; left: 38%; width: 2px; height: 7px; background: #ff5a36; box-shadow: 0 0 6px #ff5a36; }
+.radio[data-mode="talk"] { box-shadow: inset 0 1px 0 #e8b86a66, 0 10px 26px #000b, 0 0 34px #ffae3a70; }
+.radio-music { display: flex; align-items: center; gap: 2px; }
+.radio-track { flex: 1; min-width: 0; display: grid; line-height: 1.25; }
+.radio-track strong { font-size: 16px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.radio-track span { font-size: 12px; color: #e0a65c; }
+.radio button { flex: 0 0 44px; height: 44px; display: grid; place-content: center; padding: 0; color: #ffd58a; background: radial-gradient(#4a2b14, #24130a); border: 1px solid #b98a45; border-radius: 50%; }
+.radio button:focus-visible { outline: 2px solid #fff; outline-offset: 1px; }
+.radio[data-playing="true"] button[aria-label="Pause"] { box-shadow: 0 0 12px #ffae3a; }
+.radio button svg { width: 18px; height: 18px; fill: currentColor; }
+.radio-talk { display: grid; justify-items: center; text-align: center; line-height: 1.25; }
+.radio-talk:empty { position: absolute; }
+.radio-talk strong { font-size: 12px; color: #ff9d4d; letter-spacing: 0.02em; }
+.radio-talk span { font-size: 16px; color: #ffe0a3; text-wrap: balance; }
+
+@media (orientation: portrait) {
+  .parody { left: 50%; top: calc(4px + env(safe-area-inset-top)); transform: translateX(-50%); white-space: nowrap; }
+  .radio { bottom: calc(8px + env(safe-area-inset-bottom)); width: min(366px, calc(100% - 16px)); height: 92px; }
+  .radio-grille { flex-basis: 14px; }
+}
+@media (orientation: portrait) and (max-height: 700px) {
+  .radio { bottom: calc(6px + env(safe-area-inset-bottom)); height: 76px; padding: 5px; }
+  .radio-grille { display: none; }
+  .radio-glass { padding: 9px 8px 1px; }
+  .radio-talk { line-height: 1.18; }
+  .radio-talk span { font-size: 15px; }
+}
+@media (orientation: landscape) and (max-height: 500px) {
+  .radio { bottom: calc(6px + env(safe-area-inset-bottom)); width: 330px; height: 70px; padding: 5px; }
+  .radio-grille { display: none; }
+  .radio-glass { padding: 9px 8px 1px; }
+  .radio-talk { line-height: 1.15; }
+  .radio-talk span { font-size: 14px; }
+}
+
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+/* Keyboard route to each character: off screen until focused. */
+nav button { position: absolute; right: 12px; top: 12px; opacity: 0; pointer-events: none; }
+nav button:focus-visible { opacity: 1; outline: 3px solid #fff; outline-offset: 2px; }

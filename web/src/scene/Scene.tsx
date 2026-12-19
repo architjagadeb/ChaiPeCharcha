@@ -1,0 +1,103 @@
+import { Canvas, useFrame, useThree } from '@react-three/fiber'
+import { useEffect, useLayoutEffect, useMemo } from 'react'
+import { MathUtils, PerspectiveCamera, Vector3 } from 'three'
+import { CHARACTERS } from '../config/characters'
+import { fovFor, LAYOUTS, modeFor, type Mode } from '../config/layout'
+import { Character } from './Character'
+import { Tapri } from './Tapri'
+
+function CameraRig({ mode, reducedMotion }: { mode: Mode; reducedMotion: boolean }) {
+  const camera = useThree((s) => s.camera) as PerspectiveCamera
+  const aspect = useThree((s) => s.size.width / s.size.height)
+  const target = useMemo(() => new Vector3(...LAYOUTS[mode].target), [mode])
+
+  useLayoutEffect(() => {
+    camera.position.set(...LAYOUTS[mode].camera)
+    camera.fov = fovFor(aspect)
+    camera.lookAt(target)
+    camera.updateProjectionMatrix()
+  }, [camera, mode, aspect, target])
+
+  useFrame(({ pointer }, delta) => {
+    if (reducedMotion) return
+    const [x, y] = LAYOUTS[mode].camera
+    camera.position.x = MathUtils.damp(camera.position.x, x + pointer.x * 0.16, 2.5, delta)
+    camera.position.y = MathUtils.damp(camera.position.y, y + pointer.y * 0.08, 2.5, delta)
+    camera.lookAt(target)
+  })
+  return null
+}
+
+/** Development hook used by the screenshot and click checks. */
+function DebugProbe({ mode }: { mode: Mode }) {
+  const get = useThree((s) => s.get)
+  useEffect(() => {
+    if (!import.meta.env.DEV) return
+    Object.assign(window, {
+      __tapri: {
+        heads: () => {
+          const { camera, size } = get()
+          return CHARACTERS.map((c) => {
+            const p = new Vector3(...c[mode].head).project(camera)
+            return { id: c.id, x: ((p.x + 1) / 2) * size.width, y: ((1 - p.y) / 2) * size.height }
+          })
+        },
+        info: () => {
+          const { gl } = get()
+          return { calls: gl.info.render.calls, triangles: gl.info.render.triangles, geometries: gl.info.memory.geometries, textures: gl.info.memory.textures, dpr: gl.getPixelRatio() }
+        },
+      },
+    })
+  }, [get, mode])
+  return null
+}
+
+interface Props {
+  activeId: string | null
+  focusedId: string | null
+  reducedMotion: boolean
+  /** Counts picks, so picking the same person again replays the reaction. */
+  turn: number
+  onSelect: (id: string | null) => void
+  onReady: () => void
+  onContextLost: () => void
+}
+
+function World({ activeId, focusedId, reducedMotion, turn, onSelect }: Omit<Props, 'onReady' | 'onContextLost'>) {
+  const mode = useThree((s) => modeFor(s.size.width / s.size.height))
+  return (
+    <>
+      <CameraRig mode={mode} reducedMotion={reducedMotion} />
+      <hemisphereLight args={['#7f97d9', '#3b2418', 0.85]} />
+      <directionalLight position={[2.5, 5, 4]} color="#ffd9ae" intensity={1.5} castShadow
+        shadow-mapSize={[1024, 1024]} shadow-camera-left={-4} shadow-camera-right={4}
+        shadow-camera-top={4} shadow-camera-bottom={-4} shadow-bias={-0.0005} shadow-normalBias={0.02} />
+      <directionalLight position={[-4, 3, -1]} color="#5d7fe0" intensity={0.9} />
+      <Tapri mode={mode} sellerBusy={activeId === 'modi'} speaking={activeId !== null} reducedMotion={reducedMotion} />
+      {CHARACTERS.map((c, i) => (
+        <Character key={c.id} data={c} index={i} mode={mode} active={activeId === c.id}
+          turn={turn} focused={focusedId === c.id} reducedMotion={reducedMotion} onSelect={onSelect} />
+      ))}
+      <DebugProbe mode={mode} />
+    </>
+  )
+}
+
+export default function Scene({ onReady, onContextLost, ...props }: Props) {
+  return (
+    <Canvas
+      shadows="percentage"
+      dpr={[1, 1.75]}
+      camera={{ near: 0.1, far: 60 }}
+      onPointerMissed={() => props.onSelect(null)}
+      onCreated={({ gl }) => {
+        gl.domElement.addEventListener('webglcontextlost', onContextLost)
+        onReady()
+      }}
+    >
+      <color attach="background" args={['#0e1430']} />
+      <fog attach="fog" args={['#0e1430', 8, 18]} />
+      <World {...props} />
+    </Canvas>
+  )
+}
