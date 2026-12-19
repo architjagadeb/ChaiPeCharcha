@@ -1,45 +1,83 @@
-import { useFrame, useLoader } from '@react-three/fiber'
+import { createPortal, useFrame, useLoader, useThree } from '@react-three/fiber'
 import { useEffect, useMemo, useRef, type RefObject } from 'react'
-import { AnimationMixer, Quaternion, type AnimationClip, type Group, type Mesh } from 'three'
+import { AnimationMixer, LoopOnce, type AnimationAction, type AnimationClip, type Group, type Mesh } from 'three'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
+import { usePourFx } from './PourFx'
 
 const URL = `${import.meta.env.BASE_URL}models/base_rigged.glb`
 /** Height of the model in its file, feet at y = 0. */
 const MODEL_HEIGHT = 1.6
 
+/** Seconds to blend between idle and pour. */
+const FADE = 0.25
+
 interface Props {
   /** Where the soles go and how tall to make the model, in the parent's space. */
   feetY: number
   height: number
-  /** The placeholder's animated groups, so its breathing, head sway and nod carry over. */
+  /** The placeholder's animated torso, so its breathing carries over. */
   torso: RefObject<Group | null>
-  head: RefObject<Group | null>
+  /** His line is showing. `turn` changes each time he is picked. */
+  active: boolean
+  turn: number
   reducedMotion: boolean
+  /** Where the glass he pours into stands, as world x and z. */
+  pourGlass: [number, number]
 }
 
-/** Plays one clip on a loaded model, on a loop. Not playing leaves the model in its rest pose. */
-function useLoopingClip(root: Group, clips: AnimationClip[], name: string, playing: boolean) {
+/**
+ * Loops idle, and pours once each time his line starts. A pick during a pour is ignored.
+ * Reduced motion holds the first frame of idle.
+ */
+function useModiClips(root: Group, clips: AnimationClip[], active: boolean, turn: number, reducedMotion: boolean) {
   const mixer = useMemo(() => new AnimationMixer(root), [root])
+  const actions = useRef<{ idle?: AnimationAction; pour?: AnimationAction }>({})
+  const seenTurn = useRef<number | null>(null)
+
   useEffect(() => {
-    if (!playing) return
-    const clip = clips.find((c) => c.name === name)
-    if (clip) mixer.clipAction(clip).play()
-    else console.warn(`Model has no "${name}" animation`)
-    // Stopping puts the bones back as they were before the clip.
-    return () => { mixer.stopAllAction() }
-  }, [mixer, clips, name, playing])
-  return mixer
+    const action = (name: string) => {
+      const clip = clips.find((c) => c.name === name)
+      if (!clip) console.warn(`Model has no "${name}" animation`)
+      return clip && mixer.clipAction(clip)
+    }
+    const idle = action('idle')
+    const pour = action('pour')
+    actions.current = { idle, pour }
+    pour?.setLoop(LoopOnce, 1)
+    if (pour) pour.clampWhenFinished = true // hold the last frame while blending back
+    idle?.reset().play()
+    if (idle) idle.paused = reducedMotion
+    mixer.update(0)
+
+    const backToIdle = () => {
+      if (idle && pour) pour.crossFadeTo(idle.reset().play(), FADE, false)
+    }
+    mixer.addEventListener('finished', backToIdle)
+    return () => {
+      mixer.removeEventListener('finished', backToIdle)
+      mixer.stopAllAction()
+    }
+  }, [mixer, clips, reducedMotion])
+
+  useEffect(() => {
+    if (!active || seenTurn.current === turn) return
+    seenTurn.current = turn
+    const { idle, pour } = actions.current
+    const pouring = pour?.isScheduled() && pour.enabled
+    if (reducedMotion || !idle || !pour || pouring) return
+    idle.crossFadeTo(pour.reset().play(), FADE, false)
+  }, [active, turn, reducedMotion])
+
+  return { mixer, actions }
 }
 
-export function ModiModel({ feetY, height, torso, head, reducedMotion }: Props) {
+export function ModiModel({ feetY, height, torso, active, turn, reducedMotion, pourGlass }: Props) {
   const { scene, animations } = useLoader(GLTFLoader, URL)
-  const mixer = useLoopingClip(scene, animations, 'wave', !reducedMotion)
+  const { mixer, actions } = useModiClips(scene, animations, active, turn, reducedMotion)
   const body = useRef<Group>(null)
-  const headBone = useMemo(() => scene.getObjectByName('Head'), [scene])
-  const clipPose = useRef<Quaternion | null>(null)
-  // A pose saved while the clip played must not overwrite the rest pose, or the reverse.
-  useEffect(() => { clipPose.current = null }, [reducedMotion])
   const scale = height / MODEL_HEIGHT
+  const world = useThree((s) => s.scene)
+  const fx = usePourFx(scene, pourGlass, reducedMotion)
 
   useEffect(() => {
     scene.traverse((o) => {
@@ -50,22 +88,18 @@ export function ModiModel({ feetY, height, torso, head, reducedMotion }: Props) 
   }, [scene])
 
   useFrame((_, delta) => {
-    // Undo last frame's nod first: the mixer only rewrites a bone when the clip changes it.
-    if (headBone && clipPose.current) headBone.quaternion.copy(clipPose.current)
     mixer.update(delta)
-    if (headBone && head.current) {
-      clipPose.current ??= new Quaternion()
-      clipPose.current.copy(headBone.quaternion)
-      headBone.rotateX(head.current.rotation.x)
-      headBone.rotateY(head.current.rotation.y)
-      headBone.rotateZ(head.current.rotation.z)
-    }
     if (body.current && torso.current) body.current.scale.y = scale * torso.current.scale.y
+    fx.update(actions.current.pour, delta)
   })
 
   return (
-    <group ref={body} position-y={feetY} scale={scale}>
-      <primitive object={scene} />
-    </group>
+    <>
+      <group ref={body} position-y={feetY} scale={scale}>
+        <primitive object={scene} />
+      </group>
+      {/* Outside his tap target, so these never catch taps */}
+      {createPortal(fx.nodes, world)}
+    </>
   )
 }

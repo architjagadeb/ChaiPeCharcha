@@ -1,8 +1,7 @@
 import { useFrame, type ThreeEvent } from '@react-three/fiber'
-import { Suspense, useRef, useState } from 'react'
+import { Suspense, useRef } from 'react'
 import { MathUtils, type Group } from 'three'
 import type { Character as CharacterData, Look } from '../config/characters'
-import { USE_MODI_MODEL } from '../config/flags'
 import { LAYOUTS, type Mode } from '../config/layout'
 import { Mat } from './Mat'
 import { ModelBoundary } from './ModelBoundary'
@@ -192,16 +191,18 @@ interface Props {
   focused: boolean
   reducedMotion: boolean
   onSelect: (id: string) => void
+  /** Seller only: draw the rigged model, and report if it cannot load. */
+  useModel: boolean
+  onModelError: () => void
 }
 
-export function Character({ data, index, mode, active, turn, focused, reducedMotion, onSelect }: Props) {
+export function Character({ data, index, mode, active, turn, focused, reducedMotion, onSelect, useModel, onModelError }: Props) {
   const { look } = data
   const layout = LAYOUTS[mode]
   const [x, y, z] = data[mode].head
   const seller = data.side === 'seller'
   const seatY = y - HEAD_ABOVE_SEAT
-  const [modelFailed, setModelFailed] = useState(false)
-  const model = seller && USE_MODI_MODEL && !modelFailed
+  const model = seller && useModel
   // Top of the placeholder's hair, so the model can stand just as tall, soles on the floor.
   const crown = y + HEAD_R * 1.04 * look.headShape[1] * layout.headScale
 
@@ -304,7 +305,7 @@ export function Character({ data, index, mode, active, turn, focused, reducedMot
         )}
         <Arm side={-1} look={look} bare={model} />
         <Arm side={1} look={look} refGroup={rightArm} bare={model}>
-          {seller && (
+          {seller && !model && (
             <group ref={kettle} position={[0.02, -0.44, 0]} visible={false}>
               <group position-x={-0.14}>
                 <Kettle />
@@ -324,9 +325,9 @@ export function Character({ data, index, mode, active, turn, focused, reducedMot
       </group>
 
       {model && (
-        <ModelBoundary onError={() => setModelFailed(true)}>
+        <ModelBoundary onError={onModelError}>
           <Suspense fallback={null}>
-            <ModiModel feetY={-seatY} height={crown} torso={torso} head={head} reducedMotion={reducedMotion} />
+            <ModiModel feetY={-seatY} height={crown} torso={torso} active={active} turn={turn} reducedMotion={reducedMotion} pourGlass={layout.pourGlass} />
           </Suspense>
         </ModelBoundary>
       )}

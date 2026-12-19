@@ -7,11 +7,13 @@ export interface Layout {
   target: Vec3
   headScale: number
   counter: { z: number; width: number }
+  /** Where the glass he pours into stands, as x and z: under the spout at the pour hold, nudged clear of the jar. */
+  pourGlass: [number, number]
 }
 
 export const LAYOUTS: Record<Mode, Layout> = {
-  desktop: { camera: [0, 1.75, 4.8], target: [0, 1.05, -0.3], headScale: 1, counter: { z: -1.0, width: 1.9 } },
-  portrait: { camera: [0, 3.2, 5.2], target: [0, 0.8, -0.2], headScale: 0.9, counter: { z: -1.45, width: 1.2 } },
+  desktop: { camera: [0, 1.75, 4.8], target: [0, 1.05, -0.3], headScale: 1, counter: { z: -1.0, width: 1.9 }, pourGlass: [0.475, -1.1] },
+  portrait: { camera: [0, 3.2, 5.2], target: [0, 0.8, -0.2], headScale: 0.9, counter: { z: -1.45, width: 1.2 }, pourGlass: [0.583, -1.409] },
 }
 
 export const modeFor = (aspect: number): Mode => (aspect < 1 ? 'portrait' : 'desktop')
