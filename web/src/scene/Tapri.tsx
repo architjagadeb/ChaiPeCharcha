@@ -160,12 +160,12 @@ export function Tapri({ mode, sellerBusy, hideKettle, reducedMotion }: { mode: M
   const sellerZ = phone ? -1.9 : -1.5
   const sellerStep = (phone ? 2.05 : 1.78) - HEAD_ABOVE_SEAT - 0.8
   const postX = phone ? 1.35 : 1.85
-  // The stove sits right of the seller, kept inside the front edge and clear of the cups.
-  const stoveX = phone ? 0.03 : 0.265
+  // Left to right: jars and kulhads, then the two tea glasses, then the stove at the far end.
+  const stoveX = half - (phone ? 0.14 : 0.17)
   const stoveZ = counter.z + 0.09
-  // The two tea glasses sit where the stove used to be.
-  const glassX = phone ? -0.42 : -0.66
-
+  const glassX = phone ? 0.14 : 0.305
+  // On desktop they share a line with the glass he pours into. On phone that one is behind the stove.
+  const glassZ = phone ? front - 0.13 : LAYOUTS.desktop.pourGlass[1]
   return (
     <group>
       <mesh rotation-x={-Math.PI / 2} receiveShadow>
@@ -194,11 +194,11 @@ export function Tapri({ mode, sellerBusy, hideKettle, reducedMotion }: { mode: M
       {/* The model's kettle carries its own steam */}
       {!hideKettle && <Steam at={[stoveX + 0.19, 1.3, stoveZ]} still={reducedMotion} />}
 
-      <Glass at={[glassX - 0.065, 0.96, counter.z + 0.03]} />
-      <Glass at={[glassX + 0.065, 0.96, counter.z - 0.03]} />
-      <Jar at={[half - 0.14, 0.96, counter.z]} fill="#e0a84b" />
-      {!phone && <Jar at={[half - 0.36, 0.96, counter.z - 0.04]} fill="#d98c5f" />}
-      {[0, 0.11, 0.22].map((dx) => <Kulhad key={dx} at={[half - 0.34 + dx, 0.96, front - 0.07]} />)}
+      <Glass at={[glassX - 0.06, 0.96, glassZ]} />
+      <Glass at={[glassX + 0.06, 0.96, glassZ]} />
+      <Jar at={[0.14 - half, 0.96, counter.z]} fill="#e0a84b" />
+      {!phone && <Jar at={[0.36 - half, 0.96, counter.z - 0.04]} fill="#d98c5f" />}
+      {[0, 0.11, 0.22].map((dx) => <Kulhad key={dx} at={[0.12 - half + dx, 0.96, front - 0.07]} />)}
 
       {/* Stall */}
       <Box at={[0, 1.4, wallZ - 0.08]} size={[postX * 2, 2.8, 0.1]} color="#2f4a5c" />
