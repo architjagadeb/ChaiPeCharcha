@@ -72,7 +72,10 @@ export function CharacterModel({ spec, feetY, height, active, turn, reducedMotio
   useEffect(() => {
     scene.traverse((o) => {
       if (!(o as Mesh).isMesh) return
-      o.castShadow = o.receiveShadow = true
+      const material = (o as Mesh).material
+      const clear = !Array.isArray(material) && material.transparent // glasses lenses cast no shadow
+      o.castShadow = !clear
+      o.receiveShadow = true
       o.frustumCulled = false // a skinned mesh's bounds do not follow its bones
     })
   }, [scene])
