@@ -5,6 +5,8 @@ import type { Character as CharacterData, Look } from '../config/characters'
 import { LAYOUTS, type Mode } from '../config/layout'
 import { Mat } from './Mat'
 import { ModelBoundary } from './ModelBoundary'
+import type { ModelSpec } from '../config/models'
+import { CharacterModel } from './CharacterModel'
 import { ModiModel } from './ModiModel'
 
 /** Head-centre height above the seat (or above the hips for the standing seller). */
@@ -194,15 +196,18 @@ interface Props {
   /** Seller only: draw the rigged model, and report if it cannot load. */
   useModel: boolean
   onModelError: () => void
+  /** Any other character: the rigged model to draw instead of the placeholder, if enabled. */
+  spec?: ModelSpec
+  onSpecError?: () => void
 }
 
-export function Character({ data, index, mode, active, turn, focused, reducedMotion, onSelect, useModel, onModelError }: Props) {
+export function Character({ data, index, mode, active, turn, focused, reducedMotion, onSelect, useModel, onModelError, spec, onSpecError }: Props) {
   const { look } = data
   const layout = LAYOUTS[mode]
   const [x, y, z] = data[mode].head
   const seller = data.side === 'seller'
   const seatY = y - HEAD_ABOVE_SEAT
-  const model = seller && useModel
+  const model = (seller && useModel) || (!seller && !!spec)
   // Top of the placeholder's hair, so the model can stand just as tall, soles on the floor.
   const crown = y + HEAD_R * 1.04 * look.headShape[1] * layout.headScale
 
@@ -324,7 +329,14 @@ export function Character({ data, index, mode, active, turn, focused, reducedMot
         </group>
       </group>
 
-      {model && (
+      {model && !seller && spec && (
+        <ModelBoundary name={data.name} onError={() => onSpecError?.()}>
+          <Suspense fallback={null}>
+            <CharacterModel spec={spec} feetY={-seatY} height={crown} active={active} turn={turn} reducedMotion={reducedMotion} />
+          </Suspense>
+        </ModelBoundary>
+      )}
+      {model && seller && (
         <ModelBoundary onError={onModelError}>
           <Suspense fallback={null}>
             <ModiModel feetY={-seatY} height={crown} torso={torso} active={active} turn={turn} reducedMotion={reducedMotion} pourGlass={layout.pourGlass} />

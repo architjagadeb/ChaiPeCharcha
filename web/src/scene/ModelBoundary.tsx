@@ -1,6 +1,6 @@
 import { Component, type ReactNode } from 'react'
 
-interface Props { onError: () => void; children: ReactNode }
+interface Props { onError: () => void; name?: string; children: ReactNode }
 
 /** Stops a model that fails to load or render from taking the page down with it. */
 export class ModelBoundary extends Component<Props, { failed: boolean }> {
@@ -11,7 +11,7 @@ export class ModelBoundary extends Component<Props, { failed: boolean }> {
   }
 
   componentDidCatch(error: Error) {
-    console.warn('Modi model failed, using the placeholder instead:', error.message)
+    console.warn(`${this.props.name ?? 'Modi'} model failed, using the placeholder instead:`, error.message)
     this.props.onError()
   }
 

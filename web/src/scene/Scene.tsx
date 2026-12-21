@@ -2,7 +2,8 @@ import { Canvas, useFrame, useThree } from '@react-three/fiber'
 import { useEffect, useLayoutEffect, useMemo, useState } from 'react'
 import { MathUtils, PerspectiveCamera, Vector3 } from 'three'
 import { CHARACTERS } from '../config/characters'
-import { USE_MODI_MODEL } from '../config/flags'
+import { MODELS } from '../config/models'
+import { USE_AKHILESH_MODEL, USE_MODI_MODEL } from '../config/flags'
 import { fovFor, LAYOUTS, modeFor, type Mode } from '../config/layout'
 import { Character } from './Character'
 import { Tapri } from './Tapri'
@@ -68,6 +69,10 @@ function World({ activeId, focusedId, reducedMotion, turn, onSelect }: Omit<Prop
   const mode = useThree((s) => modeFor(s.size.width / s.size.height))
   const [modelFailed, setModelFailed] = useState(false)
   const modiModel = USE_MODI_MODEL && !modelFailed
+  const [akhileshFailed, setAkhileshFailed] = useState(false)
+  const specs: Record<string, typeof MODELS[string] | undefined> = {
+    akhilesh: USE_AKHILESH_MODEL && !akhileshFailed ? MODELS.akhilesh : undefined,
+  }
   return (
     <>
       <CameraRig mode={mode} reducedMotion={reducedMotion} />
@@ -80,7 +85,8 @@ function World({ activeId, focusedId, reducedMotion, turn, onSelect }: Omit<Prop
       {CHARACTERS.map((c, i) => (
         <Character key={c.id} data={c} index={i} mode={mode} active={activeId === c.id}
           turn={turn} focused={focusedId === c.id} reducedMotion={reducedMotion} onSelect={onSelect}
-          useModel={modiModel} onModelError={() => setModelFailed(true)} />
+          useModel={modiModel} onModelError={() => setModelFailed(true)}
+          spec={specs[c.id]} onSpecError={() => setAkhileshFailed(true)} />
       ))}
       <DebugProbe mode={mode} />
     </>

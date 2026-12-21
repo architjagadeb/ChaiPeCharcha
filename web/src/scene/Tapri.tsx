@@ -189,7 +189,7 @@ export function Tapri({ mode, sellerBusy, hideKettle, reducedMotion }: { mode: M
         <ringGeometry args={[0.07, 0.12, 24]} />
         <meshBasicMaterial color="#ff7a1a" />
       </mesh>
-      <pointLight position={[stoveX, 1.12, stoveZ + 0.18]} color="#ff6a1a" intensity={0.8} distance={1.6} />
+      <pointLight position={[stoveX, 1.1, stoveZ + 0.04]} color="#ff6a1a" intensity={0.35} distance={0.75} />
       {!sellerBusy && !hideKettle && <group position={[stoveX, 1.18, stoveZ]}><Kettle /></group>}
       {/* The model's kettle carries its own steam */}
       {!hideKettle && <Steam at={[stoveX + 0.19, 1.3, stoveZ]} still={reducedMotion} />}
