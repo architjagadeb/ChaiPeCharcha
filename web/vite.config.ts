@@ -16,10 +16,9 @@ function localVisits(): Plugin {
   }
 }
 
-/** Link previews need the picture's full address. Vercel gives the live site's when it builds; SITE_URL can set another. */
+/** Link previews need the picture's full address. SITE_URL can set another. */
 function siteAddress(): Plugin {
-  const { SITE_URL, VERCEL_PROJECT_PRODUCTION_URL: vercel } = process.env
-  const site = (SITE_URL ?? (vercel ? `https://${vercel}` : '')).replace(/\/$/, '')
+  const site = (process.env.SITE_URL ?? 'https://thechaipecharcha.vercel.app').replace(/\/$/, '')
   return { name: 'site-address', transformIndexHtml: { order: 'pre', handler: (html) => html.replaceAll('%SITE%', site) } }
 }
 
