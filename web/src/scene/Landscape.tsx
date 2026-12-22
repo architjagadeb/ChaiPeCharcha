@@ -11,6 +11,7 @@ import { ModelBoundary } from './ModelBoundary'
 import { Rain } from './Rain'
 import { PARTS, streetUrl, useStreetFiles } from './streetFiles'
 import { jointed, StreetPeople } from './StreetPeople'
+import { Traffic } from './Traffic'
 import { addTube, Leaves, Moths, Scooter, Tube } from './StreetLife'
 
 /*
@@ -188,6 +189,11 @@ export function Landscape({ mode, look, still }: { mode: Mode; look: Look; still
             {look.lamps && !look.rain && <Moths still={still} />}
             {look.lamps && <Halos haze={look.haze} />}
           </Suspense>
+        </ModelBoundary>
+      )}
+      {!failed && !still && (
+        <ModelBoundary name="Traffic" onError={() => {}}>
+          <Suspense fallback={null}><Traffic mode={mode} look={look} /></Suspense>
         </ModelBoundary>
       )}
       {look.mist && <Mist still={still} />}

@@ -20,3 +20,6 @@ export function describe(id: string, title: string, channel: string) {
   if (known) return { title: known[0], artist: known[1] }
   return { title: title.split('|')[0].replace(/^(full |official )?(video|song|audio)\s*:/i, '').trim() || STATION, artist: channel }
 }
+
+/** The song the Alto plays as it tears past: the official upload, and the second to start from. */
+export const CAR_SONG = { id: '_ijaEtNzZgw', from: 36 }

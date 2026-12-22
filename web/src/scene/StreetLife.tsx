@@ -6,7 +6,9 @@ import {
 } from 'three'
 import type { Vec3 } from '../config/characters'
 import type { Look } from '../config/scenes'
+import { RIDES, rideAt } from '../config/traffic'
 import { Halo } from './Halo'
+import { lampAt, roadTime } from './Traffic'
 
 /* The parts of the street that move. Everything here holds still when the visitor prefers reduced motion. */
 
@@ -95,9 +97,6 @@ export function Tube({ tube, still }: { tube: { value: number }; still: boolean 
   return null
 }
 
-const LAMPS = [-9.3, 6.3]
-const RIDE = { from: 19, speed: 5.6, first: 5, gap: 11 }
-
 /** Rides past every so often: left to right in the far lane, then back in the near lane. */
 export function Scooter({ model, still }: { model: Object3D; still: boolean }) {
   const group = useRef<Group>(null)
@@ -105,19 +104,15 @@ export function Scooter({ model, still }: { model: Object3D; still: boolean }) {
   useFrame(({ clock }) => {
     const g = group.current
     if (!g) return
-    const ride = (RIDE.from * 2) / RIDE.speed
-    const since = clock.elapsedTime - RIDE.first
-    const turn = Math.floor(since / (ride + RIDE.gap))
-    const t = since - turn * (ride + RIDE.gap)
-    g.visible = !still && since > 0 && t < ride
+    const ride = still ? null : rideAt(roadTime(clock.elapsedTime))
+    g.visible = ride?.who === 'scooter'
     if (!g.visible) return
-    const right = turn % 2 === 0
-    const x = (right ? 1 : -1) * (t * RIDE.speed - RIDE.from)
+    const { t, right } = ride!
+    const x = (right ? 1 : -1) * (t * RIDES.scooter.speed - RIDES.scooter.from)
     g.position.set(x, 0.055 + Math.abs(Math.sin(t * 9)) * 0.008, right ? -7.9 : -6.25)
     g.rotation.set(Math.sin(t * 1.3) * 0.02, right ? 0 : Math.PI, 0)
     // Brighter under the street lamps
-    const lamp = LAMPS.reduce((sum, l) => sum + Math.exp(-(((x - l) / 2.6) ** 2)), 0)
-    material.color.setScalar(0.55 + 0.6 * lamp)
+    material.color.setScalar(0.55 + 0.6 * lampAt(x))
   })
   return (
     <group ref={group} visible={false}>

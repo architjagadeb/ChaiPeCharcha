@@ -2,13 +2,16 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { describe, PLAYLIST } from '../config/radio'
 
 /* YouTube's own player, driven by our buttons. Nothing is loaded from YouTube until someone presses one. */
-interface Player {
+export interface Player {
   playVideo(): void
   pauseVideo(): void
   nextVideo(): void
   previousVideo(): void
   setLoop(on: boolean): void
+  seekTo(seconds: number, allowSeekAhead: boolean): void
+  setVolume(percent: number): void
   getCurrentTime(): number
+  getPlayerState(): number
   getDuration(): number
   getVideoData(): { video_id: string; title: string; author: string }
   destroy(): void
@@ -17,7 +20,7 @@ interface Api { Player: new (el: HTMLElement, options: object) => Player }
 declare global { interface Window { YT?: Api; onYouTubeIframeAPIReady?: () => void } }
 
 let api: Promise<Api> | undefined
-function loadApi() {
+export function loadApi() {
   api ??= new Promise<Api>((resolve, reject) => {
     window.onYouTubeIframeAPIReady = () => resolve(window.YT!)
     const script = document.createElement('script')

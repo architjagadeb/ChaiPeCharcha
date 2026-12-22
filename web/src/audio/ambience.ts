@@ -98,6 +98,69 @@ export function createAmbience() {
     },
   }
 
+  /** A small car tearing past from right to left, nearest halfway through. `beat` turns up a bass line of our own from inside it. */
+  function pass(seconds: number) {
+    const from = ctx.currentTime, mid = seconds / 2, STEPS = 96
+    const over = (f: (t: number) => number) => Float32Array.from({ length: STEPS }, (_, i) => f((i / (STEPS - 1)) * seconds - mid))
+    const near = (t: number) => 1 / (1 + (t / 0.55) ** 2)
+    const pan = new StereoPannerNode(ctx)
+    pan.pan.setValueCurveAtTime(over((t) => -Math.max(-0.95, Math.min(0.95, t * 1.1))), from, seconds)
+    const out = new GainNode(ctx, { gain: 0 })
+    out.gain.setValueCurveAtTime(over((t) => (0.05 + 0.95 * near(t)) * Math.min(1, (mid - Math.abs(t)) * 2)), from, seconds)
+    pan.connect(out).connect(master)
+    // Engine: higher coming, lower going
+    const pitch = (t: number) => 1 - 0.13 * Math.tanh(t * 2.2)
+    const muffle = new BiquadFilterNode(ctx, { type: 'lowpass', frequency: 900 })
+    muffle.connect(new GainNode(ctx, { gain: 0.16 })).connect(pan)
+    for (const hz of [92, 138.6, 185]) {
+      const osc = new OscillatorNode(ctx, { type: 'sawtooth' })
+      osc.frequency.setValueCurveAtTime(over((t) => hz * pitch(t)), from, seconds)
+      osc.connect(muffle)
+      osc.start(from)
+      osc.stop(from + seconds)
+    }
+    const tyres = new AudioBufferSourceNode(ctx, { buffer: noise, loop: true })
+    tyres.connect(new BiquadFilterNode(ctx, { type: 'bandpass', frequency: 750, Q: 0.6 })).connect(new GainNode(ctx, { gain: 0.3 })).connect(pan)
+    tyres.start(from)
+    tyres.stop(from + seconds)
+    const beat = () => {
+      const loud = new GainNode(ctx, { gain: 0 })
+      const lead = new GainNode(ctx, { gain: 1 })
+      lead.gain.setValueCurveAtTime(over((t) => 0.35 + 0.65 * Math.exp(-((t / 1.6) ** 2))), from, seconds)
+      loud.gain.setTargetAtTime(0.9, ctx.currentTime, 0.15)
+      loud.connect(lead).connect(master)
+      const step = 60 / 94 / 4
+      const hit = (at: number, hz: number, to: number, length: number, volume: number, type: OscillatorType = 'sine') => {
+        if (at < ctx.currentTime || at + length > from + seconds) return
+        const osc = new OscillatorNode(ctx, { type, frequency: hz })
+        osc.frequency.setValueAtTime(hz, at)
+        osc.frequency.exponentialRampToValueAtTime(to, at + length * 0.6)
+        const g = new GainNode(ctx, { gain: 0 })
+        g.gain.setValueAtTime(volume, at)
+        g.gain.exponentialRampToValueAtTime(0.001, at + length)
+        osc.connect(g).connect(loud)
+        osc.start(at)
+        osc.stop(at + length)
+      }
+      const clap = (at: number) => {
+        if (at < ctx.currentTime || at + 0.15 > from + seconds) return
+        const source = new AudioBufferSourceNode(ctx, { buffer: noise })
+        const g = new GainNode(ctx, { gain: 0 })
+        g.gain.setValueAtTime(0.35, at)
+        g.gain.exponentialRampToValueAtTime(0.001, at + 0.14)
+        source.connect(new BiquadFilterNode(ctx, { type: 'bandpass', frequency: 1700, Q: 0.9 })).connect(g).connect(loud)
+        source.start(at, Math.random() * 5, 0.15)
+      }
+      const bass: Record<number, number> = { 0: 49, 3: 49, 6: 58.3, 10: 49, 13: 43.7 }
+      for (let i = 0; i * step < seconds; i++) {
+        const at = from + i * step, k = i % 16
+        if (bass[k]) { hit(at, bass[k] * 2.6, bass[k], 0.34, 0.75); hit(at, bass[k] * 4, bass[k] * 3.98, 0.2, 0.07, 'square') }
+        if (k === 4 || k === 12) clap(at)
+      }
+    }
+    return { beat }
+  }
+
   let scene: SceneId = 'night'
   let on = false
   let music = false
@@ -132,6 +195,7 @@ export function createAmbience() {
       if (on) wake()
       else window.setTimeout(() => { if (!on) wake() }, 1500) // once it has faded out
     },
+    pass,
     /** For checks: the context and the last node before the speakers. */
     ctx, output: limiter,
     close() {
