@@ -27,8 +27,9 @@ def shutter(S, x, w, z0, z1, y, mat):
     grid(S, mat, f, 1, n * 4, smooth=False); box(S, mat, (x, y - .02, z0 + .05), (w, .07, .1), .01)
     box(S, m.gloss((.35, .33, .3), .35, .9), (x, y - .06, z0 + .13), (.12, .04, .05), .01)
 
-def goods(S, x, w, y, z0):
-    """Open shop: shelves of packets, jars, hanging sachets, sacks and a counter."""
+def drop(o): group['shops'].remove(o); bpy.data.objects.remove(o)
+def goods(S, x, w, y, z0, clear=None):
+    """Open shop: shelves of packets, jars, hanging sachets, sacks and a counter. Nothing hangs or stands in front of x = clear, where the shopkeeper is."""
     cols = [(.6, .05, .04), (.75, .45, .05), (.05, .25, .5), (.08, .35, .12), (.7, .65, .5), (.5, .1, .3), (.75, .3, .05), (.1, .4, .45)]
     for k in range(5):
         z = z0 + .55 + k * .42; box(S, m.wood((.28, .17, .09)), (x, y + 1.25, z), (w, .36, .03)); px = x - w / 2 + .06
@@ -39,9 +40,9 @@ def goods(S, x, w, y, z0):
             px += b
     for k in range(int(w / .17)):
         hx = x - w / 2 + .1 + k * .17; c = R.choice(cols)
-        for j in range(R.randint(3, 6)): box(S, m.gloss(c, .18, .2), (hx, y + .12 + R.uniform(-.01, .01), z0 + 2.28 - j * .125), (.1, .012, .11), 0, (R.uniform(-.2, .2), 0, R.uniform(-.25, .25)))
+        for j in range(R.randint(3, 6)): bit = box(S, m.gloss(c, .18, .2), (hx, y + .12 + R.uniform(-.01, .01), z0 + 2.28 - j * .125), (.1, .012, .11), 0, (R.uniform(-.2, .2), 0, R.uniform(-.25, .25))); clear and j > 1 and abs(hx - clear) < .45 and drop(bit)
     box(S, m.wood((.3, .16, .07)), (x + w * .12, y + .3, z0 + .45), (w * .72, .5, .9), .02); box(S, m.gloss((.2, .25, .25), .08), (x + w * .12, y + .3, z0 + .92), (w * .74, .54, .03), .005)
-    for k in range(6): cyl(S, m.gloss(cols[k % 8], .12), (x - w * .16 + k * .24, y + .28, z0 + .94), (x - w * .16 + k * .24, y + .28, z0 + 1.16), .085); cyl(S, m.gloss((.55, .05, .03), .3), (x - w * .16 + k * .24, y + .28, z0 + 1.16), (x - w * .16 + k * .24, y + .28, z0 + 1.2), .07)
+    for k in range(4 if clear else 6): cyl(S, m.gloss(cols[k % 8], .12), (x - w * .16 + k * .24, y + .28, z0 + .94), (x - w * .16 + k * .24, y + .28, z0 + 1.16), .085); cyl(S, m.gloss((.55, .05, .03), .3), (x - w * .16 + k * .24, y + .28, z0 + 1.16), (x - w * .16 + k * .24, y + .28, z0 + 1.2), .07)
     for k in range(3): sack(S, (x - w / 2 + .3 + k * .02, y - .28 + k * .5, z0 - .02 * k), .27)
 def sack(S, c, r, col=(.42, .33, .2)):
     s = R.random() * 9
@@ -76,7 +77,7 @@ def shop(i, x, w, h, wall, sh, sign, is_open, wins, awning):
     if is_open:
         for s in (-1, 1): box(S, m.plaster((.3, .42, .4)), (x + s * iw / 2, y + .9, 1.4), (.05, 1.5, 2.6))
         box(S, m.plaster((.3, .42, .4)), (x, y + 1.6, 1.4), (iw, .05, 2.6)); box(S, m.concrete(.2), (x, y + .9, 2.62), (iw, 1.5, .05)); box(S, m.concrete(.2), (x, y + .9, .24), (iw, 1.5, .05))
-        goods(S, x, iw - .1, y, .27); cyl(S, m.glow(TUBE, 14), (x - .55, y + .5, 2.52), (x + .55, y + .5, 2.52), .018); area((x, y + .45, 2.45), (iw * .8, .5), 62, TUBE, (0, 0, 0))
+        goods(S, x, iw - .1, y, .27, -6.86 if x == -7.5 else None); cyl(S, m.glow(TUBE, 14), (x - .55, y + .5, 2.52), (x + .55, y + .5, 2.52), .018); area((x, y + .45, 2.45), (iw * .8, .5), 62, TUBE, (0, 0, 0))
     else: shutter(S, x, iw, .27, head, y + .06, m.paint(sh, .45))
     # Sign board on a frame, with a lamp over it
     sw = min(w - .25, 3.6); shh = sw * 208 / 1024
@@ -201,9 +202,9 @@ def cart(loc, yaw):
     heaps = [((-.6, -.2), (.62, .22, .02), .042), ((-.2, -.2), (.5, .03, .015), .038), ((.2, -.2), (.1, .3, .04), .03), ((.62, -.2), (.55, .42, .06), .045), ((-.55, .24), (.12, .02, .1), .045), ((-.1, .24), (.45, .33, .18), .04), ((.4, .24), (.08, .25, .03), .05)]
     for (hx, hy), c, r in heaps:
         for k in range(46): a = R.random() * 6.28; d = R.random() ** .6 * .19; ball(S, m.gloss(c, .35), (hx + d * math.cos(a), hy + d * math.sin(a), .81 + r + max(0, .17 - d) * R.uniform(.6, 1)), r * R.uniform(.85, 1.1), (1, 1, .92), M, 8)
-    for s in (-.86, .86): cyl(S, W, (s, .46, .8), (s, .46, 1.95), .02, n=8, M=M); cyl(S, W, (s, -.46, .8), (s, -.46, 1.85), .02, n=8, M=M)
-    grid(S, m.cloth((.5, .34, .05)), lambda u, v: (-.98 + 1.96 * u, -.62 + 1.2 * v, 1.86 + .12 * v - .09 * math.sin(math.pi * u) * math.sin(math.pi * v) + .012 * math.sin(u * 40)), 30, 14, M, thick=.008)
-    ball(S, m.glow((1, .7, .35), 22), (0, -.1, 1.6), .035, M=M); tube(S, m.gloss((.01, .01, .01), .5), [(0, -.1, 1.63), (0, -.1, 1.82)], .005, 4, M); q = M @ V((0, -.1, 1.52)); point(tuple(q), 26, (1, .66, .32), .04)
+    for s in (-.66, .66): cyl(S, W, (s, .46, .8), (s, .46, 2.33), .02, n=8, M=M); cyl(S, W, (s, -.46, .8), (s, -.46, 2.23), .02, n=8, M=M)
+    grid(S, m.cloth((.5, .34, .05)), lambda u, v: (-.98 + 1.96 * u, -.62 + 1.2 * v, 2.24 + .12 * v - .09 * math.sin(math.pi * u) * math.sin(math.pi * v) + .012 * math.sin(u * 40)), 30, 14, M, thick=.008)
+    ball(S, m.glow((1, .7, .35), 22), (-.25, -.1, 1.86), .035, M=M); tube(S, m.gloss((.01, .01, .01), .5), [(-.25, -.1, 1.89), (-.25, -.1, 2.2)], .005, 4, M); q = M @ V((-.25, -.1, 1.78)); point(tuple(q), 26, (1, .66, .32), .04)
 
 def scooter():
     """Scooter and helmeted rider heading +x, standing at the origin. Drives through in the web scene."""
@@ -271,12 +272,13 @@ def stall_proxy():
     for c, s in [((0, 2.45, 1.65), (3.5, .06, 2.5)), ((0, 1.9, 3.15), (3.9, 1.1, .07))]:
         o = box('proxy', m.concrete(.1), c, s); o.visible_camera = False
 
-def build():
+def build(proxy=True):
     bpy.ops.wm.read_factory_settings(use_empty=True); m._cache.clear(); group.clear()
     for i, s in enumerate(SHOPS): shop(i, *s)
-    far_blocks(); ground(); poles(); rickshaw((4.55, 3.55, 0), -.16); bicycle((-4.55, 10.35, .11), .12, -.2); cart((-6.0, 5.25, .02), .12); clutter()
+    far_blocks(); ground(); poles(); rickshaw((4.55, 3.55, 0), -.16); bicycle((-4.55, 10.35, .11), .12, -.2); cart((-5.45, 5.25, .02), .06); clutter()
     for k, t in enumerate(TREES): tree(k, *t)
-    lights(); stall_proxy()
+    import people; people.build()
+    lights(); proxy and stall_proxy()
 def camera(phone=False):
     sc = bpy.context.scene; c = bpy.data.cameras.new('cam'); o = bpy.data.objects.new('cam', c); sc.collection.objects.link(o); sc.camera = o; c.sensor_fit = 'VERTICAL'
     p, t, f = ((0, -6.7, 3.6), (0, .2, 1), 54) if phone else ((0, -6.6, 2.1), (0, .3, 1.2), 40)

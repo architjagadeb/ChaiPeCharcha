@@ -3,6 +3,7 @@ import { Suspense, useMemo, useState } from 'react'
 import { BufferAttribute, Color, DoubleSide, MeshBasicMaterial, SRGBColorSpace, TextureLoader, type Mesh, type Points } from 'three'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import type { Vec3 } from '../config/characters'
+import type { Mode } from '../config/layout'
 import { Halo, type HaloProps } from './Halo'
 import { ModelBoundary } from './ModelBoundary'
 import { addTube, Leaves, Moths, Scooter, Tube } from './StreetLife'
@@ -11,16 +12,17 @@ import { addTube, Leaves, Moths, Scooter, Tube } from './StreetLife'
  * The street behind the stall. It is modelled and lit in Blender (blender/street) and its light is
  * baked into the textures, so it needs no lights here. To change it, edit street.py and run bake.py.
  */
-const PARTS = ['ground', 'road', 'shops', 'props'] as const
+// The paving carries the stall's shadows, so it has one picture per layout.
+const PARTS = ['ground', 'road', 'shops', 'props', 'people'] as const
 const url = (file: string) => `${import.meta.env.BASE_URL}street/${file}`
 const MOON: Vec3 = [-9.4, 10.9, -40]
 
-function Street({ still }: { still: boolean }) {
+function Street({ mode, still }: { mode: Mode; still: boolean }) {
   // Half-size textures on small screens, to spare phone memory. Chosen once.
   const small = useThree((s) => Math.min(s.size.width, s.size.height)) < 600
   const suffix = useMemo(() => (small ? '_s' : ''), []) // eslint-disable-line react-hooks/exhaustive-deps
   const { scene } = useLoader(GLTFLoader, url('street.glb'))
-  const maps = useLoader(TextureLoader, PARTS.map((p) => url(`${p}${suffix}.webp`)))
+  const maps = useLoader(TextureLoader, PARTS.map((p) => url(`${p === 'ground' ? `ground_${mode}` : p}${suffix}.webp`)))
   const anisotropy = useThree((s) => Math.min(8, s.gl.capabilities.getMaxAnisotropy()))
 
   const parts = useMemo(() => {
@@ -107,7 +109,7 @@ const HALOS: HaloProps[] = [
   { at: [-9.3, 6, -8.1], radius: 2.6, color: '#ffa24a', power: 0.75 },
   { at: [6.3, 6, -8.1], radius: 2.6, color: '#ffa24a', power: 0.75 },
   { at: [-2.88, 2.9, -1.55], radius: 0.75, color: '#bcd2ff', power: 0.6 },
-  { at: [-6, 1.62, -5.3], radius: 0.6, color: '#ffc070', power: 0.6 },
+  { at: [-5.7, 1.88, -5.1], radius: 0.6, color: '#ffc070', power: 0.6 },
 ]
 
 function Halos() {
@@ -123,7 +125,7 @@ function PlainGround() {
   )
 }
 
-export function Landscape({ still }: { still: boolean }) {
+export function Landscape({ mode, still }: { mode: Mode; still: boolean }) {
   const [failed, setFailed] = useState(false)
   return (
     <group>
@@ -131,7 +133,7 @@ export function Landscape({ still }: { still: boolean }) {
       {failed ? <PlainGround /> : (
         <ModelBoundary name="Street" onError={() => setFailed(true)}>
           <Suspense fallback={<PlainGround />}>
-            <Street still={still} />
+            <Street mode={mode} still={still} />
             <Moths still={still} />
             <Halos />
           </Suspense>
