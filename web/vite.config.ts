@@ -16,7 +16,14 @@ function localVisits(): Plugin {
   }
 }
 
+/** Link previews need the picture's full address. Vercel gives the live site's when it builds; SITE_URL can set another. */
+function siteAddress(): Plugin {
+  const { SITE_URL, VERCEL_PROJECT_PRODUCTION_URL: vercel } = process.env
+  const site = (SITE_URL ?? (vercel ? `https://${vercel}` : '')).replace(/\/$/, '')
+  return { name: 'site-address', transformIndexHtml: { order: 'pre', handler: (html) => html.replaceAll('%SITE%', site) } }
+}
+
 export default defineConfig({
-  plugins: [react(), localVisits()],
+  plugins: [react(), localVisits(), siteAddress()],
   build: { chunkSizeWarningLimit: 1000 },
 })
