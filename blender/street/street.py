@@ -205,6 +205,27 @@ def cart(loc, yaw):
     grid(S, m.cloth((.5, .34, .05)), lambda u, v: (-.98 + 1.96 * u, -.62 + 1.2 * v, 1.86 + .12 * v - .09 * math.sin(math.pi * u) * math.sin(math.pi * v) + .012 * math.sin(u * 40)), 30, 14, M, thick=.008)
     ball(S, m.glow((1, .7, .35), 22), (0, -.1, 1.6), .035, M=M); tube(S, m.gloss((.01, .01, .01), .5), [(0, -.1, 1.63), (0, -.1, 1.82)], .005, 4, M); q = M @ V((0, -.1, 1.52)); point(tuple(q), 26, (1, .66, .32), .04)
 
+def scooter():
+    """Scooter and helmeted rider heading +x, standing at the origin. Drives through in the web scene."""
+    S = 'scooter'; B, K, C = m.gloss((.32, .03, .03), .25), m.gloss((.015, .015, .016), .55), m.gloss((.55, .55, .55), .2, .9); SH, TR, SK = m.cloth((.16, .27, .42)), m.cloth((.06, .06, .075)), m.gloss((.27, .14, .085), .6)
+    def limb(mat, pts, rs):
+        for p, q, a, b in zip(pts, pts[1:], rs, rs[1:]): cyl(S, mat, p, q, a, b, 12); ball(S, mat, q, b, n=12)
+        ball(S, mat, pts[0], rs[0], n=12)
+    for x in (-.62, .62): torus(S, K, (x, 0, .235), .175, .06, n=28, k=10); cyl(S, C, (x, -.045, .235), (x, .045, .235), .12, n=20)
+    def tail(u, v): a = 2 * math.pi * v; w = .06 + .16 * math.sin(math.pi * min(1, .12 + u * .88)) ** .7; return (-.98 + 1.0 * u, w * math.cos(a), .56 + .1 * (1 - u) + (.17 + .04 * u) * math.sin(a))
+    grid(S, B, tail, 16, 18, thick=.008); box(S, K, (.12, 0, .3), (.55, .34, .07), .02)
+    grid(S, B, lambda u, v: (.4 - .1 * math.cos((u - .5) * 3) + .12 * (1 - v) + .05, .23 * (2 * u - 1) * (.75 + .3 * math.sin(math.pi * v)), .3 + .66 * v), 14, 12, thick=.02)
+    grid(S, B, lambda u, v: (.62 + .27 * math.cos(.3 + 2.2 * u), (.075 + .02 * math.sin(math.pi * u)) * (2 * v - 1), .25 + .27 * math.sin(.3 + 2.2 * u)), 14, 4, thick=.012)
+    box(S, K, (-.38, 0, .8), (.78, .27, .1), .045, seg=4); ball(S, B, (.42, 0, 1.0), .13, (.85, 1.1, .8), n=16); ball(S, m.glow((1, .93, .75), 9), (.53, 0, 1.0), .06, (.5, 1, 1)); box(S, m.glow((1, .03, .01), 4), (-.98, 0, .68), (.03, .13, .05), .01)
+    for s in (-1, 1):
+        cyl(S, K, (.62, s * .07, .24), (.44, s * .05, .85), .02, n=8); tube(S, K, [(.42, s * .08, 1.03), (.38, s * .3, 1.06)], .018, 8); tube(S, C, [(.4, s * .22, 1.06), (.42, s * .3, 1.24)], .006, 5); box(S, K, (.42, s * .31, 1.27), (.02, .11, .07), .01)
+        limb(TR, [(-.28, s * .1, .9), (.16, s * .17, .86), (.17, s * .15, .42)], [.095, .078, .05]); box(S, K, (.23, s * .15, .37), (.27, .09, .08), .03)
+        limb(SH, [(-.24, s * .2, 1.36), (-.1, s * .29, 1.13)], [.07, .055]); limb(SK, [(-.1, s * .29, 1.13), (.34, s * .27, 1.08)], [.045, .036])
+    cyl(S, C, (-.55, -.17, .3), (-.98, -.17, .36), .035, .045, 12)
+    grid(S, SH, lambda u, v: (-.3 + .05 * v + (.135 - .02 * v + .03 * math.sin(v * 3)) * math.cos(u * 6.283), (.155 + .065 * math.sin(math.pi * min(1, .15 + v * .6))) * math.sin(u * 6.283), .84 + .62 * v), 18, 12, thick=.01)
+    ball(S, SH, (-.245, 0, 1.43), .15, (.9, 1.4, .55), n=16); cyl(S, SK, (-.24, 0, 1.45), (-.22, 0, 1.58), .055); ball(S, SK, (-.17, 0, 1.63), .1, (1, .85, 1.15), n=14)
+    ball(S, m.gloss((.62, .6, .55), .18), (-.2, 0, 1.69), .15, (1.05, .92, .98), n=20); grid(S, m.glass(), lambda u, v: (-.2 + .165 * math.cos(1.9 * (u - .5)) * (1 - .1 * v), .145 * math.sin(1.9 * (u - .5)), 1.6 + .11 * v), 10, 4, thick=.006)
+
 def clutter():
     for x, y, r in [(-4.9, 9.9, .3), (-4.35, 9.95, .27), (3.1, 10.0, .28)]: sack('props', (x, y, .11), r)
     for k, (x, z) in enumerate([(6.2, .11), (6.75, .11), (6.45, .45)]):
@@ -220,7 +241,8 @@ def tree(k, x, y, H, leaves, seed):
     def grow(p, d, L, rad, lev):
         pts = [p.copy()]; q = p.copy()
         for i in range(5): d = (d + V((r.uniform(-.16, .16), r.uniform(-.16, .16), r.uniform(-.03, .12)))).normalized(); q = q + d * L / 5; pts.append(q.copy())
-        for i in range(5): cyl('bark', m.bark(), pts[i], pts[i + 1] + (pts[i + 1] - pts[i]) * .06, rad * (1 - i * .09), rad * (1 - (i + 1) * .09), n=max(5, 11 - lev * 2), caps=False)
+        for i in range(0, 5, 1 + (lev > 1)):   # the thinnest twigs are hidden by leaves, so they are not drawn
+            if lev < 4: j = min(5, i + 1 + (lev > 1)); cyl('bark', m.bark(), pts[i], pts[j] + (pts[j] - pts[i]) * .04, rad * (1 - i * .09), rad * (1 - j * .09), n=(11, 8, 5, 3)[lev], caps=False)
         if lev >= 2: tips.extend(pts[2:])
         if lev < 4:
             for c in range(3 if lev else 4):

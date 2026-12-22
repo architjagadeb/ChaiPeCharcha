@@ -1,9 +1,11 @@
-import { useLoader, useThree } from '@react-three/fiber'
+import { useFrame, useLoader, useThree } from '@react-three/fiber'
 import { Suspense, useMemo, useState } from 'react'
-import { BufferAttribute, Color, DoubleSide, MeshBasicMaterial, SRGBColorSpace, TextureLoader, type Mesh } from 'three'
+import { BufferAttribute, Color, DoubleSide, MeshBasicMaterial, SRGBColorSpace, TextureLoader, type Mesh, type Points } from 'three'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import type { Vec3 } from '../config/characters'
+import { Halo, type HaloProps } from './Halo'
 import { ModelBoundary } from './ModelBoundary'
+import { addTube, Leaves, Moths, Scooter, Tube } from './StreetLife'
 
 /*
  * The street behind the stall. It is modelled and lit in Blender (blender/street) and its light is
@@ -13,7 +15,7 @@ const PARTS = ['ground', 'road', 'shops', 'props'] as const
 const url = (file: string) => `${import.meta.env.BASE_URL}street/${file}`
 const MOON: Vec3 = [-9.4, 10.9, -40]
 
-function Street() {
+function Street({ still }: { still: boolean }) {
   // Half-size textures on small screens, to spare phone memory. Chosen once.
   const small = useThree((s) => Math.min(s.size.width, s.size.height)) < 600
   const suffix = useMemo(() => (small ? '_s' : ''), []) // eslint-disable-line react-hooks/exhaustive-deps
@@ -21,7 +23,8 @@ function Street() {
   const maps = useLoader(TextureLoader, PARTS.map((p) => url(`${p}${suffix}.webp`)))
   const anisotropy = useThree((s) => Math.min(8, s.gl.capabilities.getMaxAnisotropy()))
 
-  useMemo(() => {
+  const parts = useMemo(() => {
+    let tube = { value: 1 }
     PARTS.forEach((name, i) => {
       const map = maps[i]
       map.flipY = false
@@ -29,29 +32,45 @@ function Street() {
       map.anisotropy = anisotropy
       map.needsUpdate = true
       const mesh = scene.getObjectByName(name) as Mesh
-      mesh.material = new MeshBasicMaterial({ map, toneMapped: false, side: DoubleSide })
+      const material = new MeshBasicMaterial({ map, toneMapped: false, side: DoubleSide })
+      if (name === 'shops') tube = addTube(material)
+      mesh.material = material
     })
-    const foliage = scene.getObjectByName('foliage') as Mesh
-    const colour = foliage.geometry.getAttribute('color')
-    if (colour.itemSize === 4) {
-      // Stored as 8-bit sRGB to keep the dark tones smooth
-      const linear = new Float32Array(colour.count * 3)
-      const c = new Color()
-      for (let i = 0; i < colour.count; i++) {
-        c.setRGB(colour.getX(i), colour.getY(i), colour.getZ(i), SRGBColorSpace).toArray(linear, i * 3)
+    for (const name of ['foliage', 'scooter']) {
+      const mesh = scene.getObjectByName(name) as Mesh
+      const colour = mesh.geometry.getAttribute('color')
+      if (colour.itemSize === 4) {
+        // Stored as 8-bit sRGB to keep the dark tones smooth
+        const linear = new Float32Array(colour.count * 3)
+        const c = new Color()
+        for (let i = 0; i < colour.count; i++) {
+          c.setRGB(colour.getX(i), colour.getY(i), colour.getZ(i), SRGBColorSpace).toArray(linear, i * 3)
+        }
+        mesh.geometry.setAttribute('color', new BufferAttribute(linear, 3))
       }
-      foliage.geometry.setAttribute('color', new BufferAttribute(linear, 3))
+      mesh.material = new MeshBasicMaterial({ vertexColors: true, toneMapped: false, side: DoubleSide })
     }
-    foliage.material = new MeshBasicMaterial({ vertexColors: true, toneMapped: false, side: DoubleSide })
+    // These two are drawn by their own components
+    const leaves = scene.getObjectByName('leaves') as Points
+    const scooter = scene.getObjectByName('scooter') as Mesh
+    leaves.visible = false
+    return { leaves, scooter, tube }
   }, [scene, maps, anisotropy])
 
-  return <primitive object={scene} />
+  return (
+    <>
+      <primitive object={scene} />
+      <Leaves points={parts.leaves} still={still} />
+      <Tube tube={parts.tube} still={still} />
+      <Scooter model={parts.scooter} still={still} />
+    </>
+  )
 }
 
 const SKY_VERTEX = 'varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }'
 /** City-lit night sky with thin cloud, stars and a moon. Sizes are in metres on the sky plane. */
 const SKY_FRAGMENT = `
-varying vec2 vUv; uniform vec2 size; uniform vec2 moon;
+varying vec2 vUv; uniform vec2 size; uniform vec2 moon; uniform float time;
 float hash(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
 float noise(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
   return mix(mix(hash(i), hash(i + vec2(1, 0)), f.x), mix(hash(i + vec2(0, 1)), hash(i + vec2(1, 1)), f.x), f.y); }
@@ -60,7 +79,7 @@ void main() {
   vec2 p = vUv * size; float h = vUv.y;
   vec3 col = mix(vec3(0.16, 0.115, 0.12), vec3(0.035, 0.055, 0.125), smoothstep(0.08, 0.42, h));
   col = mix(col, vec3(0.012, 0.02, 0.055), smoothstep(0.35, 0.95, h));
-  float cloud = smoothstep(0.45, 0.8, fbm(p * vec2(0.09, 0.24)));
+  float cloud = smoothstep(0.45, 0.8, fbm(p * vec2(0.09, 0.24) + vec2(time * -0.006, 0.0)));
   vec2 cell = floor(p * 2.6), at = fract(p * 2.6) - 0.5; float r = hash(cell);
   float star = step(0.93, r) * smoothstep(0.07, 0.0, length(at - (vec2(hash(cell + 3.1), hash(cell + 8.7)) - 0.5) * 0.7)) * (0.25 + 0.75 * hash(cell + 1.7));
   col += star * vec3(0.8, 0.86, 1.0) * smoothstep(0.2, 0.5, h) * (1.0 - cloud);
@@ -72,8 +91,9 @@ void main() {
 }`
 const SKY_SIZE: [number, number] = [150, 46]
 
-function Sky() {
-  const uniforms = useMemo(() => ({ size: { value: SKY_SIZE }, moon: { value: [MOON[0] + SKY_SIZE[0] / 2, MOON[1] + 6] } }), [])
+function Sky({ still }: { still: boolean }) {
+  const uniforms = useMemo(() => ({ size: { value: SKY_SIZE }, moon: { value: [MOON[0] + SKY_SIZE[0] / 2, MOON[1] + 6] }, time: { value: 0 } }), [])
+  useFrame(({ clock }) => { if (!still) uniforms.time.value = clock.elapsedTime })
   return (
     <mesh position={[0, SKY_SIZE[1] / 2 - 6, MOON[2]]} renderOrder={-1}>
       <planeGeometry args={SKY_SIZE} />
@@ -82,9 +102,8 @@ function Sky() {
   )
 }
 
-const HALO_FRAGMENT = 'varying vec2 vUv; uniform vec3 color; uniform float power; void main() { float d = length(vUv - 0.5) * 2.0; gl_FragColor = vec4(color, power * pow(max(0.0, 1.0 - d), 2.6)); }'
 /** Haze around the lamps that are modelled in the street. */
-const HALOS: { at: Vec3; radius: number; color: string; power: number }[] = [
+const HALOS: HaloProps[] = [
   { at: [-9.3, 6, -8.1], radius: 2.6, color: '#ffa24a', power: 0.75 },
   { at: [6.3, 6, -8.1], radius: 2.6, color: '#ffa24a', power: 0.75 },
   { at: [-2.88, 2.9, -1.55], radius: 0.75, color: '#bcd2ff', power: 0.6 },
@@ -94,16 +113,6 @@ const HALOS: { at: Vec3; radius: number; color: string; power: number }[] = [
 function Halos() {
   return HALOS.map(({ at, radius, color, power }) => <Halo key={at.join()} at={at} radius={radius} color={color} power={power} />)
 }
-function Halo({ at, radius, color, power }: typeof HALOS[number]) {
-  const uniforms = useMemo(() => ({ color: { value: new Color(color).convertLinearToSRGB() }, power: { value: power } }), [color, power])
-  return (
-    <mesh position={at} raycast={() => null}>
-      <planeGeometry args={[radius * 2, radius * 2]} />
-      <shaderMaterial vertexShader={SKY_VERTEX} fragmentShader={HALO_FRAGMENT} uniforms={uniforms} transparent depthWrite={false} blending={2} toneMapped={false} />
-    </mesh>
-  )
-}
-
 /** Bare ground, shown while the street loads and if it cannot. */
 function PlainGround() {
   return (
@@ -114,15 +123,16 @@ function PlainGround() {
   )
 }
 
-export function Landscape() {
+export function Landscape({ still }: { still: boolean }) {
   const [failed, setFailed] = useState(false)
   return (
     <group>
-      <Sky />
+      <Sky still={still} />
       {failed ? <PlainGround /> : (
         <ModelBoundary name="Street" onError={() => setFailed(true)}>
           <Suspense fallback={<PlainGround />}>
-            <Street />
+            <Street still={still} />
+            <Moths still={still} />
             <Halos />
           </Suspense>
         </ModelBoundary>
