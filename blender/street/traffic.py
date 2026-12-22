@@ -1,9 +1,10 @@
-"""What passes by or sits about on top of the baked street: the Alto and the dog. Writes web/public/street/traffic.glb.
+"""What passes by or sits about on top of the baked street: the Alto, the rally van and the dog. Writes web/public/street/traffic.glb.
 Run: blender -b --factory-startup -P traffic.py            (bake and write)
      blender -b --factory-startup -P traffic.py -- out.png (just look: side, rear and front views)
 The vehicles are lit once by a plain soft sky, and the web side tints them for each scene. The dog keeps its plain
-colours and is lit on the web like the people beside it. `-- dog out.png` looks at the dog instead."""
-import bpy, os, sys, math, json, struct, numpy as np
+colours and is lit on the web like the people beside it. `-- dog out.png` looks at the dog
+and `-- van out.png` at the van instead."""
+import bpy, os, sys, math, random, json, struct, numpy as np
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from geo import *; import mats as m, street, people
 OUT = os.path.abspath(os.path.join(os.path.dirname(__file__), '../../web/public/street/traffic.glb'))
@@ -79,6 +80,66 @@ def alto():
     cyl(S, K, (-1.735, 0, .82), (-1.755, 0, .82), .02, n=16); tube(S, K, [(-1.665, .02, 1.035), (-1.66, .28, 1.09)], .009, 6); cyl(S, C, (-1.62, -.42, .24), (-1.84, -.42, .235), .024, n=12)
     tube(S, K, [(.3, .5, 1.36), (-.35, .52, 1.95)], .006, 5)   # radio aerial
 
+def van():
+    """Open campaign truck of the Kursi Bachao Party, heading +x, 3.9 m long, its candidate a chair. The banner and flag are added on the web side."""
+    S = 'van'; W = m.gloss((.72, .69, .6), .35); U = m.gloss((.17, .045, .30), .4); Y = m.gloss((.86, .56, .05), .45); K = m.gloss((.018, .018, .02), .6); G = m.glass(); C = m.gloss((.55, .55, .55), .3, .8)
+    GOLD = m.gloss((.78, .47, .10), .3, .35); RED = m.gloss((.40, .015, .035), .75); HORN = m.gloss((.62, .63, .62), .45); rnd = random.Random(3)
+    # Cab
+    prism(S, W, [(.72, .36), (1.86, .36), (1.91, .52), (1.88, .98), (1.63, 1.60), (1.5, 1.69), (.8, 1.71), (.72, 1.65)], -.74, .74, .05)
+    n = V((.926, 0, .376)); mid = V((1.755, 0, 1.30))
+    box(S, K, mid + n * .004, (.012, 1.30, .60), .004, (0, -.386, 0)); box(S, G, mid + n * .011, (.012, 1.22, .53), .004, (0, -.386, 0))
+    for y in (-.28, .3): tube(S, K, [V((1.86, y, 1.05)) + n * .02, V((1.73, y + .26, 1.33)) + n * .03], .008, 5)
+    for s in (-1, 1):
+        prism(S, K, [(.86, .98), (1.76, .98), (1.55, 1.57), (.86, 1.60)], *sorted((s * .738, s * .748))); prism(S, G, [(.90, 1.01), (1.71, 1.01), (1.52, 1.54), (.90, 1.57)], *sorted((s * .74, s * .755)))
+        for x in (.80, 1.79): box(S, K, (x, s * .741, .74), (.008, .006, .62)); 
+        box(S, K, (.96, s * .755, .88), (.14, .03, .03), .008); box(S, U, (1.3, s * .742, .56), (1.08, .012, .15), .004)
+        box(S, K, (1.72, s * .86, 1.16), (.04, .12, .2), .02); tube(S, K, [(1.72, s * .74, 1.06), (1.72, s * .84, 1.1)], .012, 5)
+        cyl(S, C, (1.86, s * .5, .70), (1.915, s * .5, .70), .115, n=24); ball(S, m.gloss((.85, .87, .86), .1), (1.90, s * .5, .70), .098, (.35, 1, 1), n=18); box(S, m.gloss((.8, .3, .03), .25), (1.885, s * .67, .70), (.05, .07, .1), .015)
+        box(S, m.gloss((.42, .01, .012), .2), (-1.965, s * .6, .54), (.03, .16, .09), .01)
+        # Wheels, mudguards
+        for x in (-1.2, 1.24):
+            y = s * .72; torus(S, m.gloss((.022, .021, .02), .9), (x, y - s * .07, .27), .20, .07, n=36, k=12); cyl(S, W, (x, y - s * .12, .27), (x, y - s * .02, .27), .15, n=28); cyl(S, K, (x, y - s * .05, .27), (x, y, .27), .05, n=16)
+            for k in range(5): a = k * math.pi * .4; cyl(S, K, (x + .095 * math.cos(a), y - s * .05, .27 + .095 * math.sin(a)), (x + .095 * math.cos(a), y - s * .012, .27 + .095 * math.sin(a)), .02, n=8)
+            tube(S, K, [(x + .33 * math.cos(a), y - s * .05, .27 + .33 * math.sin(a)) for a in np.linspace(.15, math.pi - .15, 14)], .03, 8)
+    box(S, K, (1.93, 0, .42), (.10, 1.44, .15), .03); box(S, m.gloss((.7, .7, .66), .5), (1.985, 0, .42), (.012, .44, .1), .004); box(S, K, (1.905, 0, .69), (.03, .62, .12), .01)
+    # Chassis, floor and side boards
+    box(S, K, (-.1, 0, .40), (3.5, .8, .12), .01); box(S, U, (-.63, 0, .59), (2.64, 1.46, .06), .01)
+    for s in (-1, 1): box(S, U, (-.63, s * .725, .79), (2.64, .04, .40), .01); box(S, Y, (-.63, s * .727, .995), (2.66, .055, .03), .008)
+    box(S, U, (-1.935, 0, .79), (.04, 1.44, .40), .01); box(S, Y, (-1.937, 0, .995), (.055, 1.46, .03), .008); box(S, m.gloss((.7, .7, .66), .5), (-1.962, 0, .70), (.012, .44, .1), .004)
+    # A frame of poles with bunting on every side
+    top = 2.12; P = [(-1.88, .69), (.62, .69), (.62, -.69), (-1.88, -.69)]
+    for x, y in P: cyl(S, Y, (x, y, .98), (x, y, top + .05), .02, n=10); ball(S, GOLD, (x, y, top + .07), .035)
+    for (x, y), (a, b) in zip(P, P[1:] + P[:1]):
+        L = math.hypot(a - x, b - y); N = round(L / .14); tube(S, K, [(x + (a - x) * t, y + (b - y) * t, top - .05 * math.sin(math.pi * t)) for t in np.linspace(0, 1, 12)], .007, 5)
+        for i in range(N):
+            t = (i + .5) / N; z = top - .05 * math.sin(math.pi * t); c = V((x + (a - x) * t, y + (b - y) * t, z)); d = V((a - x, b - y, 0)) / L; w = rnd.uniform(-.03, .03); o = V((-d.y, d.x, 0)) * w
+            bm = bmesh.new(); bm.faces.new([bm.verts.new(q) for q in (c - d * .06, c + d * .06, c + V((0, 0, -.17)) + o)]); add(from_bm(bm), (U, Y)[i % 2], S)
+    # The candidate: a throne on a small stage, facing the tapri
+    X = -.63; box(S, Y, (X, 0, .69), (1.1, .95, .14), .02); box(S, RED, (X, .0, .765), (.96, .82, .02), .005)
+    for a in (-1, 1):
+        for y in (-.24, .24): cyl(S, GOLD, (X + a * .27, y, .77), (X + a * .27, y, 1.08), .034, .028, n=12); ball(S, GOLD, (X + a * .27, y, .80), .045)
+        cyl(S, GOLD, (X + a * .29, -.25, 1.05), (X + a * .29, -.29, 1.86), .034, n=12); ball(S, GOLD, (X + a * .29, -.29, 1.90), .058)
+        tube(S, GOLD, [(X + a * .31, -.26, 1.38), (X + a * .32, .16, 1.38), (X + a * .32, .24, 1.35)], .034, 8); cyl(S, GOLD, (X + a * .31, .2, 1.1), (X + a * .32, .2, 1.36), .024, n=10); ball(S, GOLD, (X + a * .32, .24, 1.35), .046)
+    box(S, GOLD, (X, 0, 1.09), (.64, .56, .07), .02); box(S, RED, (X, .01, 1.15), (.54, .50, .09), .035, seg=4)
+    box(S, GOLD, (X, -.275, 1.50), (.60, .05, .74), .02, (.05, 0, 0)); box(S, RED, (X, -.245, 1.50), (.47, .06, .60), .025, (.05, 0, 0), seg=4)
+    tube(S, GOLD, [(X + .29 * math.cos(a), -.30, 1.86 + .15 * math.sin(a)) for a in np.linspace(0, math.pi, 13)], .032, 8); ball(S, GOLD, (X, -.30, 1.93), .09, (1, .5, 1)); ball(S, RED, (X, -.255, 1.93), .042)
+    for i in range(38):   # a marigold garland hung over its back
+        t = i / 37 * 2 - 1; x = X + .27 * math.sin(t * 1.45) / .99; z = 1.24 + .58 * abs(t) ** 1.7; ball(S, m.gloss(((.86, .30, .02), (.86, .52, .03))[i % 2], .9), (x, -.17 - .06 * abs(t), z), .036, n=8)
+    # Loudspeaker horns on the cab
+    for c, d in (((1.18, .16, 1.93), (.25, 1, .08)), ((1.22, 0, 1.93), (1, 0, .06)), ((1.18, -.16, 1.93), (.25, -1, .08))):
+        c, d = V(c), V(d).normalized(); L = [c + d * t for t in (0, .14, .26, .36)]
+        for a, b, r, q in zip(L, L[1:], (.05, .075, .125), (.075, .125, .215)): cyl(S, HORN, a, b, r, q, n=28, caps=False)
+        torus(S, HORN, L[3], .215, .012, d); cyl(S, K, c - d * .14, c, .07, n=18); cyl(S, K, L[0], L[0] + d * .10, .045, .02, n=14); cyl(S, K, (c.x, c.y, 1.69), (c.x, c.y, 1.90), .02, n=8)
+    box(S, K, (1.16, 0, 1.72), (.5, 1.0, .03), .01)
+    # Light is stored at the corners, so big flat faces need more of them
+    for o in group[S]:
+        bm = bmesh.new(); bm.from_mesh(o.data)
+        for _ in range(4):
+            long = [e for e in bm.edges if e.calc_length() > .24]
+            if not long: break
+            bmesh.ops.subdivide_edges(bm, edges=long, cuts=1, use_grid_fill=True)
+        bm.to_mesh(o.data); bm.free()
+
 # The dog's joints, as it stands facing +x: name, the joint it hangs from, and where it is (x, y, z up)
 BONES = [('body', None, (0, 0, .40)), ('neck', 'body', (.25, 0, .49)), ('head', 'neck', (.375, 0, .655)), ('eyes', 'head', (.44, 0, .69)), ('tail', 'body', (-.285, 0, .485)), ('tip', 'tail', (-.42, 0, .59))]
 for tag, s in (('L', 1), ('R', -1)):
@@ -127,15 +188,15 @@ def setup():
     bpy.ops.wm.read_factory_settings(use_empty=True); m._cache.clear(); group.clear(); ground(); light()
     sc = bpy.context.scene; sc.view_settings.view_transform = 'AgX'; sc.view_settings.exposure = .6; return sc
 
-THINGS = {'alto': alto}
+THINGS = {'alto': alto, 'van': van}
 def look_dog(out):
     sc = setup(); o, col, _, _ = dog(); at = o.data.color_attributes.new('c', 'FLOAT_COLOR', 'POINT'); at.data.foreach_set('color', (np.where(col / 255. > .04, (col / 255. + .055) / 1.055, .04) ** 2.4).astype(np.float32).ravel()); o.data.shade_smooth()
     n = m.N('coat'); a = n.new('ShaderNodeVertexColor', layer_name='c'); o.data.materials.clear(); o.data.materials.append(n.done(a.outputs[0], .9)); street.camera(); street.cycles(24); cam = sc.camera; cam.data.angle = math.radians(22); sc.render.resolution_x, sc.render.resolution_y = 760, 620
     for name, p in {'side': (.1, -2.6, .75), 'front': (2.1, -1.6, .8)}.items():
         cam.location = p; cam.rotation_euler = (V((.05, 0, .4)) - V(p)).to_track_quat('-Z', 'Y').to_euler(); sc.render.filepath = out.replace('.png', f'_{name}.png'); bpy.ops.render.render(write_still=True)
-def look(out):
-    sc = setup(); alto(); street.camera(); street.cycles(24); cam = sc.camera; cam.data.angle = math.radians(24); sc.render.resolution_x, sc.render.resolution_y = 900, 560
-    for name, p in {'side': (0, -10.5, 1.9), 'rear': (-9.5, -1.6, 1.5), 'front': (7.2, -7.0, 2.2)}.items():
+def look(out, name='alto'):
+    sc = setup(); THINGS[name](); street.camera(); street.cycles(24); cam = sc.camera; cam.data.angle = math.radians(24); sc.render.resolution_x, sc.render.resolution_y = 900, 560
+    for name, p in {'side': (0, (-10.5, 10.5)[name == 'van'], 1.9), 'rear': (-9.5, -1.6, 1.5), 'front': (7.2, (-7.0, 7.0)[name == 'van'], 2.2)}.items():
         cam.location = p; cam.rotation_euler = (V((0, 0, .75)) - V(p)).to_track_quat('-Z', 'Y').to_euler(); sc.render.filepath = out.replace('.png', f'_{name}.png'); bpy.ops.render.render(write_still=True)
 
 blob = bytearray(); GL = dict(asset=dict(version='2.0'), extensionsUsed=['KHR_mesh_quantization'], extensionsRequired=['KHR_mesh_quantization'], scene=0, scenes=[dict(nodes=[])], nodes=[], meshes=[], accessors=[], bufferViews=[], buffers=[{}])
@@ -162,10 +223,11 @@ def write(name, o, col, joints=None, weights=None):
 
 if __name__ == '__main__':
     if '--' in sys.argv and 'dog' in sys.argv: look_dog(sys.argv[-1])
+    elif '--' in sys.argv and 'van' in sys.argv: look(sys.argv[-1], 'van')
     elif '--' in sys.argv: look(sys.argv[sys.argv.index('--') + 1])
     else:
         for name, build in THINGS.items():
-            sc = setup(); build(); street.camera(); sc.camera.location = (0, -12, 2.5); street.cycles(128); parts = group[name]
+            sc = setup(); build(); street.camera(); sc.camera.location = (0, 12 if name == 'van' else -12, 2.5); street.cycles(128); parts = group[name]
             bpy.ops.object.select_all(action='DESELECT')
             for o in parts: o.select_set(True)
             bpy.context.view_layer.objects.active = parts[0]; bpy.ops.object.join(); o = bpy.context.object; write(name, o, bake(o, sc))

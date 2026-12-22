@@ -81,3 +81,18 @@ export function pick<T>(from: readonly T[], last?: T): T {
 
 /** The dog's side of it, when patted. */
 export const DOG = { name: 'Moti', lines: ['Bhow! Biscuit hai kya?', 'Sone do yaar, night duty thi.', 'Bhow bhow! Rusk bhi chalega.', 'Haan haan, thoda kaan ke peeche.'] }
+
+/** What the rally van's loudspeaker promises. The party is made up, and its candidate is a chair. */
+export const RALLY = {
+  name: 'Kursi Bachao Party',
+  lines: [
+    'Bijli free, paani free, bas sawaal mat poochna!',
+    'Paanch saal baad phir milenge!',
+    'Na left, na right. Humein bas kursi dikhti hai!',
+    'Vaade wahi purane, bas poster naya hai!',
+    'Har ghar naukri. Shuruaat hamare ghar se!',
+    'Ghotala hua hi nahi. Jaanch humne khud ki hai!',
+    'Aapka vote, hamari seat. Barabar ka batwara!',
+    'Jo bhi jeete, hum usi ke saath the!',
+  ],
+}

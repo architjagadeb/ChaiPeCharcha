@@ -1,7 +1,7 @@
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react'
 import { CHARACTERS } from './config/characters'
-import { DOG, LINES, OFFERS, pick, VOICES } from './config/tapriTalk'
-import { announce } from './config/traffic'
+import { DOG, LINES, OFFERS, pick, RALLY, VOICES } from './config/tapriTalk'
+import { announce, onNoise } from './config/traffic'
 import { savedScene, saveScene, type SceneId } from './config/scenes'
 import { Akhbaar } from './ui/Akhbaar'
 import { ErrorBoundary, Failure } from './ui/ErrorBoundary'
@@ -108,6 +108,23 @@ export default function App() {
     }, 18000)
     return () => window.clearInterval(timer)
   }, [ready, speech, videoOn, chatter])
+
+  // The rally van's promise, once it has come into view
+  const busy = useRef(false)
+  useEffect(() => { busy.current = Boolean(speech) || videoOn || reading }, [speech, videoOn, reading])
+  const lastPromise = useRef<string>(undefined)
+  useEffect(() => {
+    let timer = 0
+    const stop = onNoise((who) => {
+      if (who !== 'van') return
+      timer = window.setTimeout(() => {
+        if (busy.current || document.hidden || document.querySelector('.radio:hover, .radio:focus-within')) return
+        lastPromise.current = pick(RALLY.lines, lastPromise.current)
+        setChatter({ name: RALLY.name, line: lastPromise.current })
+      }, 4500)
+    })
+    return () => { stop(); window.clearTimeout(timer) }
+  }, [])
 
   if (!webgl) return <Failure message="This experience needs WebGL 2. Try an up-to-date browser with hardware acceleration on." />
   if (lost) return <Failure message="The graphics context was lost. Reload to reopen the tapri." />

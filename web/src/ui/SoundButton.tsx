@@ -36,6 +36,7 @@ export function SoundButton({ scene, music }: { scene: SceneId; music: boolean }
     if (!on) return
     return onNoise((who) => {
       if (who === 'dog') ambience.current?.bark()
+      if (who === 'van') ambience.current?.rally(rideTime('van'))
       if (who !== 'alto') return
       const seconds = rideTime('alto')
       const car = ambience.current?.pass(seconds)

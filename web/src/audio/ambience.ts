@@ -161,6 +161,59 @@ export function createAmbience() {
     return { beat }
   }
 
+  /** A slow truck passing from right to left, its loudspeaker giving a speech with no words in it: a buzzing voice through moving vowels, a tin horn and an echo. */
+  function rally(seconds: number) {
+    const from = ctx.currentTime + 0.05, mid = seconds / 2, STEPS = 96
+    const over = (f: (t: number) => number) => Float32Array.from({ length: STEPS }, (_, i) => f((i / (STEPS - 1)) * seconds - mid))
+    const pan = new StereoPannerNode(ctx)
+    pan.pan.setValueCurveAtTime(over((t) => -Math.max(-0.8, Math.min(0.8, t * 0.22))), from, seconds)
+    const out = new GainNode(ctx, { gain: 0 })
+    out.gain.setValueCurveAtTime(over((t) => (0.12 + 0.88 / (1 + (t / 2.4) ** 2)) * Math.min(1, (mid - Math.abs(t)) / 1.5)), from, seconds)
+    pan.connect(out).connect(master)
+
+    const engine = new BiquadFilterNode(ctx, { type: 'lowpass', frequency: 260 })
+    engine.connect(new GainNode(ctx, { gain: 0.16 })).connect(pan)
+    for (const hz of [38, 57.5]) {
+      const osc = new OscillatorNode(ctx, { type: 'sawtooth', frequency: hz })
+      osc.connect(engine)
+      osc.start(from)
+      osc.stop(from + seconds)
+    }
+
+    const horn = new BiquadFilterNode(ctx, { type: 'bandpass', frequency: 1150, Q: 0.7 })
+    const crush = new WaveShaperNode(ctx, { curve: Float32Array.from({ length: 257 }, (_, i) => Math.tanh((i / 128 - 1) * 3)) })
+    const level = new GainNode(ctx, { gain: 0.2 })
+    crush.connect(horn).connect(level).connect(pan)
+    const echo = new DelayNode(ctx, { delayTime: 0.23 })
+    level.connect(echo).connect(new GainNode(ctx, { gain: 0.35 })).connect(pan)
+    const voice = new OscillatorNode(ctx, { type: 'sawtooth', frequency: 150 })
+    const syllable = new GainNode(ctx, { gain: 0 })
+    syllable.connect(crush)
+    const vowels = [[700, 1150], [420, 1900], [330, 2200], [480, 900], [360, 800]]
+    const formants = [0, 1].map((i) => {
+      const f = new BiquadFilterNode(ctx, { type: 'bandpass', frequency: vowels[0][i], Q: 6 })
+      voice.connect(f).connect(new GainNode(ctx, { gain: i ? 1.6 : 2.4 })).connect(syllable)
+      return f
+    })
+    // Each phrase climbs, then falls on a long last syllable, and waits for applause
+    for (let at = from + 0.3; at < from + seconds - 1.2; at += 0.45) {
+      const count = Math.round(between(5, 9))
+      for (let i = 0; i < count && at < from + seconds - 0.8; i++) {
+        const last = i === count - 1, length = last ? 0.42 : between(0.12, 0.2)
+        const hz = 140 + 55 * Math.sin((i / (count - 1)) * 2.6) + between(-8, 8)
+        const vowel = vowels[Math.floor(Math.random() * vowels.length)]
+        voice.frequency.setTargetAtTime(hz, at, 0.03)
+        if (last) voice.frequency.setTargetAtTime(hz * 0.8, at + 0.15, 0.12)
+        formants.forEach((f, k) => f.frequency.setTargetAtTime(vowel[k], at, 0.025))
+        syllable.gain.setTargetAtTime(0.5, at, 0.012)
+        syllable.gain.setTargetAtTime(0, at + length * 0.7, 0.025)
+        at += length + 0.03
+      }
+    }
+    voice.start(from)
+    voice.stop(from + seconds)
+  }
+
   /** Two short barks: a falling growl through a mouth that opens and shuts. */
   function bark() {
     for (const [wait, hz] of [[0, 430], [0.27, 390]]) {
@@ -221,7 +274,7 @@ export function createAmbience() {
       if (on) wake()
       else window.setTimeout(() => { if (!on) wake() }, 1500) // once it has faded out
     },
-    pass, bark,
+    pass, rally, bark,
     /** For checks: the context and the last node before the speakers. */
     ctx, output: limiter,
     close() {

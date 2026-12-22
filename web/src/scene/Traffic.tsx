@@ -91,24 +91,35 @@ function flagPicture() {
   return texture
 }
 
-/** A cloth on a pole tied to the near wing mirror. The pole is longer on phones, where the stall hides more of the road. */
-function Flag({ base, material }: { base: number; material: MeshBasicMaterial }) {
+/** Printed cloth and boards: seen from local -z, a flag runs left to right from its pole backwards, so its picture is turned round. */
+function usePrint(draw: () => CanvasTexture, flag: boolean) {
+  const material = useMemo(() => {
+    const map = draw()
+    if (flag) { map.repeat.x = -1; map.offset.x = 1 }
+    return new MeshBasicMaterial({ map, side: DoubleSide, toneMapped: false })
+  }, [draw, flag])
+  useEffect(() => () => { material.map?.dispose(); material.dispose() }, [material])
+  return material
+}
+
+/** A cloth on a pole tied to the vehicle's near side. The pole is longer on phones, where the stall hides more of the road. */
+function Flag({ at: [px, pz], base, wind = 1, material }: { at: [x: number, z: number]; base: number; wind?: number; material: MeshBasicMaterial }) {
   const geometry = useMemo(() => new PlaneGeometry(FLAG.width, FLAG.height, FLAG.across, FLAG.down).translate(-FLAG.width / 2, 0, 0), [])
   const rest = useMemo(() => (geometry.getAttribute('position').array as Float32Array).slice(), [geometry])
   useEffect(() => () => geometry.dispose(), [geometry])
   useFrame(({ clock }) => {
     const p = geometry.getAttribute('position')
-    const t = roadTime(clock.elapsedTime)
+    const t = roadTime(clock.elapsedTime) * wind
     for (let i = 0; i < p.count; i++) {
       const x = rest[i * 3], y = rest[i * 3 + 1], out = -x / FLAG.width
-      p.setXYZ(i, x + 0.03 * out * Math.sin(t * 17), y - 0.07 * out * out + 0.03 * out * Math.sin(t * 13 + x * 4), 0.11 * out * Math.sin(t * 19 + x * 5.2 + y))
+      p.setXYZ(i, x + 0.03 * out * Math.sin(t * 17), y - (0.07 / wind) * out * out + 0.03 * out * Math.sin(t * 13 + x * 4), 0.11 * out * Math.sin(t * 19 + x * 5.2 + y))
     }
     p.needsUpdate = true
   })
   const top = base + FLAG.height + 0.06
   return (
-    // The car is driven to the left, so its near side is local -z
-    <group position={[0.54, 0, -0.86]}>
+    // Everything here is driven to the left, so its near side is local -z
+    <group position={[px, 0, pz]}>
       <mesh position-y={(1 + top) / 2} raycast={() => null}><cylinderGeometry args={[0.018, 0.024, top - 1, 8]} /><meshBasicMaterial color="#6d4a26" toneMapped={false} /></mesh>
       <mesh geometry={geometry} material={material} position={[-0.02, base + FLAG.height / 2, 0]} raycast={() => null} frustumCulled={false} />
     </group>
@@ -170,13 +181,7 @@ const NEAR_LANE = -6.25
 function Alto({ mode, look }: { mode: Mode; look: Look }) {
   const { mesh, material } = useThing('alto')
   const group = useRef<Group>(null)
-  const flag = useMemo(() => new MeshBasicMaterial({ map: flagPicture(), side: DoubleSide, toneMapped: false }), [])
-  useEffect(() => () => { flag.map?.dispose(); flag.dispose() }, [flag])
-  useEffect(() => {
-    // Seen from local -z, the cloth runs left to right from the pole backwards, so its picture is turned round
-    flag.map!.repeat.x = -1
-    flag.map!.offset.x = 1
-  }, [flag])
+  const flag = usePrint(flagPicture, true)
   useFrame(({ clock }) => {
     const g = group.current
     if (!g) return
@@ -195,7 +200,7 @@ function Alto({ mode, look }: { mode: Mode; look: Look }) {
   return (
     <group ref={group} visible={false}>
       <primitive object={mesh} />
-      <Flag base={mode === 'portrait' ? 3.3 : 2.15} material={flag} />
+      <Flag at={[0.54, -0.86]} base={mode === 'portrait' ? 3.3 : 2.15} material={flag} />
       {look.lamps && [-0.46, 0.46].map((z) => <Halo key={z} at={[1.75, 0.67, z]} radius={0.5} color="#fff0c8" power={0.9} />)}
       {look.lamps && [-0.575, 0.575].map((z) => <Halo key={z} at={[-1.78, 0.73, z]} radius={0.32} color="#ff2a14" power={0.8} />)}
       {look.lamps && <group position={[3.6, 0.03, 0]} rotation-x={-Math.PI / 2} scale={[2.6, 1.1, 1]}><Halo at={[0, 0, 0]} radius={1} color="#ffe2a8" power={0.42} /></group>}
@@ -203,6 +208,84 @@ function Alto({ mode, look }: { mode: Mode; look: Look }) {
   )
 }
 const WHITE = new Color('#ffffff')
+
+const PURPLE = '#4b1a7a', YELLOW = '#ffd23f'
+/** The party's symbol, a chair, in a box w wide and 1.35 w tall. */
+function chair(g: CanvasRenderingContext2D, x: number, y: number, w: number) {
+  const h = w * 1.35, bar = w * 0.21
+  g.fillRect(x, y, bar, h)
+  g.fillRect(x + w - bar, y + h * 0.52, bar, h * 0.48)
+  g.fillRect(x, y + h * 0.52, w, bar)
+  g.fillRect(x, y, w * 0.42, bar * 0.8)
+  g.fillRect(x, y + h * 0.24, w * 0.42, bar * 0.8)
+}
+function print(width: number, height: number, draw: (g: CanvasRenderingContext2D) => void) {
+  const canvas = document.createElement('canvas')
+  canvas.width = width
+  canvas.height = height
+  const g = canvas.getContext('2d')!
+  g.textAlign = 'center'
+  g.textBaseline = 'middle'
+  draw(g)
+  const texture = new CanvasTexture(canvas)
+  texture.colorSpace = SRGBColorSpace
+  texture.anisotropy = 8
+  return texture
+}
+const HINDI = '"Kohinoor Devanagari", "Noto Sans Devanagari", "Nirmala UI", sans-serif'
+const partyFlag = () => print(1024, 585, (g) => {
+  g.fillStyle = YELLOW
+  g.fillRect(0, 0, 1024, 585)
+  g.fillStyle = PURPLE
+  g.fillRect(0, 0, 1024, 70)
+  g.fillRect(0, 515, 1024, 70)
+  chair(g, 377, 110, 270)
+})
+const partyBanner = () => print(1536, 256, (g) => {
+  g.fillStyle = YELLOW
+  g.fillRect(0, 0, 1536, 256)
+  g.fillStyle = PURPLE
+  g.fillRect(10, 10, 1516, 236)
+  g.fillStyle = YELLOW
+  chair(g, 62, 38, 132)
+  chair(g, 1342, 38, 132)
+  g.font = `800 132px ${HINDI}`
+  g.fillText('कुर्सी बचाओ पार्टी', 768, 98, 1060)
+  g.fillStyle = '#ffffff'
+  g.font = `700 62px ${HINDI}`
+  g.fillText('आपका वोट, हमारी सीट', 768, 200, 1000)
+})
+
+/** The Kursi Bachao Party's campaign truck, in no hurry at all. */
+function Van({ mode, look }: { mode: Mode; look: Look }) {
+  const { mesh, material } = useThing('van')
+  const group = useRef<Group>(null)
+  const flag = usePrint(partyFlag, true)
+  const banner = usePrint(partyBanner, false)
+  useFrame(({ clock }) => {
+    const g = group.current
+    if (!g) return
+    const ride = rideAt(roadTime(clock.elapsedTime))
+    g.visible = ride?.who === 'van'
+    if (!g.visible) return
+    const { t } = ride!
+    const x = RIDES.van.from - t * RIDES.van.speed
+    g.position.set(x, 0.055 + Math.abs(Math.sin(t * 6)) * 0.01, NEAR_LANE)
+    g.rotation.set(Math.sin(t * 2.3) * 0.012, Math.PI, Math.sin(t * 3.1) * 0.006)
+    for (const m of [material, flag, banner]) lightThing(m, look, x)
+    if (look.lamps) for (const m of [flag, banner]) m.color.lerp(WHITE, 0.35)
+  })
+  return (
+    <group ref={group} visible={false}>
+      <primitive object={mesh} />
+      <Flag at={[-1.88, -0.74]} base={mode === 'portrait' ? 3.3 : 2.25} wind={0.4} material={flag} />
+      {/* The name goes above the throne, clear of the cart and the auto */}
+      <mesh position={[-0.63, 2.43, -0.7]} rotation-y={Math.PI} material={banner} raycast={() => null}><planeGeometry args={[2.7, 0.45]} /></mesh>
+      {look.lamps && [-0.5, 0.5].map((z) => <Halo key={z} at={[1.98, 0.7, z]} radius={0.45} color="#fff0c8" power={0.85} />)}
+      {look.lamps && [-0.6, 0.6].map((z) => <Halo key={z} at={[-2.02, 0.54, z]} radius={0.28} color="#ff2a14" power={0.7} />)}
+    </group>
+  )
+}
 
 /** Says when each ride starts. */
 function Announcer() {
@@ -221,6 +304,7 @@ export function Traffic({ mode, look }: { mode: Mode; look: Look }) {
     <>
       <Announcer />
       <Alto mode={mode} look={look} />
+      <Van mode={mode} look={look} />
       <Dust look={look} lane={NEAR_LANE} />
     </>
   )
