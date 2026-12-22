@@ -1,0 +1,82 @@
+"""Bakes the street's lighting and writes web/public/street/. Run: blender -b --factory-startup -P bake.py"""
+import bpy, os, sys, math, time, numpy as np
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import street; from geo import group
+from mathutils import Vector as V
+OUT = os.path.abspath(os.path.join(os.path.dirname(__file__), '../../web/public/street')); os.makedirs(OUT, exist_ok=True)
+FAST = '--fast' in sys.argv
+SIZES = {'ground': (4096, 3298), 'road': (4096, 2048), 'shops': (4096, 4096), 'props': (4096, 4096)}
+SAMPLES = 24 if FAST else 96
+t0 = time.time(); log = lambda *a: print('BAKE', round(time.time() - t0), *a, flush=True)
+street.build(); street.camera(); street.cycles(SAMPLES); sc = bpy.context.scene
+sc.view_settings.view_transform = 'AgX'; sc.view_settings.exposure = .6
+# Every place the web camera can be: both layouts, with their pointer drift
+CAMS = [V((x, y, z)) for y, z in ((-6.6, 2.1), (-6.7, 3.6)) for x in (-.2, .2) for z in (z - .1, z + .1)]
+
+def join(names, new):
+    obs = [o for n in names for o in group.get(n, [])]; bpy.ops.object.select_all(action='DESELECT')
+    for o in obs: o.select_set(True)
+    bpy.context.view_layer.objects.active = obs[0]; bpy.ops.object.join(); o = bpy.context.object; o.name = o.data.name = new; return o
+def seen(o):
+    """Faces that some camera position can see from the front."""
+    me = o.data; n = len(me.polygons); c = np.empty(n * 3); no = np.empty(n * 3); me.polygons.foreach_get('center', c); me.polygons.foreach_get('normal', no); c = c.reshape(-1, 3); no = no.reshape(-1, 3)
+    ok = np.zeros(n, bool)
+    for k in CAMS: ok |= ((np.array(k) - c) * no).sum(1) > 0
+    return ok & (np.abs(c[:, 0]) < (c[:, 1] + 6.7) * .9 + 2.5)
+def save(img, path, half=False):
+    st = sc.render.image_settings; st.file_format = 'WEBP'; st.color_mode = 'RGB'; st.quality = 82
+    if not half: return img.save_render(path, scene=sc)
+    w, h = img.size; p = np.empty(w * h * 4, np.float32); img.pixels.foreach_get(p); p = p.reshape(h, w, 4)[:h // 2 * 2, :w // 2 * 2]
+    p = (p[::2, ::2] + p[1::2, ::2] + p[::2, 1::2] + p[1::2, 1::2]) / 4; t = bpy.data.images.new('half', w // 2, h // 2, float_buffer=True); t.pixels.foreach_set(p.ravel()); t.save_render(path, scene=sc); bpy.data.images.remove(t)
+obs = {'ground': join(['ground'], 'ground'), 'road': join(['road', 'kerb'], 'road'), 'shops': join(['shops'], 'shops'), 'props': join(['props'], 'props'), 'foliage': join(['leaves', 'bark', 'wires'], 'foliage')}
+log('built'); sc.render.bake.view_from = 'ACTIVE_CAMERA'; sc.render.bake.margin = 6; sc.render.bake.use_clear = True
+vis = {}
+for name, (w, h) in SIZES.items():
+    o = obs[name]; bpy.ops.object.select_all(action='DESELECT'); o.select_set(True); bpy.context.view_layer.objects.active = o; me = o.data
+    me.uv_layers.new(name='bake'); me.uv_layers.active = me.uv_layers['bake']; ok = vis[name] = seen(o)
+    me.uv_layers['bake'].uv.foreach_set('vector', np.full(len(me.loops) * 2, -2., np.float32))
+    if name == 'ground':
+        for p in me.polygons:
+            for l in p.loop_indices: v = me.vertices[me.loops[l].vertex_index].co; me.uv_layers['bake'].uv[l].vector = ((v.x + 5.6) / 11.2, (v.y + 4.6) / 9.02)
+    else:
+        me.polygons.foreach_set('select', ok); bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_mode(type='FACE')
+        bpy.ops.uv.smart_project(angle_limit=math.radians(60), island_margin=0, area_weight=0, correct_aspect=True)
+        bpy.ops.uv.select_all(action='SELECT'); bpy.ops.uv.average_islands_scale(); bpy.ops.uv.pack_islands(shape_method='AABB', rotate=True, margin_method='FRACTION', margin=.0006); bpy.ops.object.mode_set(mode='OBJECT')
+    log(name, 'unwrapped', int(ok.sum()), 'of', len(ok), 'faces')
+    k = 4 if FAST else 1; img = bpy.data.images.new(name, w // k, h // k, float_buffer=True)
+    for mt in {s.material for s in o.material_slots}:
+        nd = mt.node_tree.nodes; t = nd.get('BAKE') or nd.new('ShaderNodeTexImage'); t.name = 'BAKE'; t.image = img; nd.active = t
+    bpy.ops.object.bake(type='COMBINED'); log(name, 'baked')
+    save(img, f'{OUT}/{name}.webp'); save(img, f'{OUT}/{name}_s.webp', True); bpy.data.images.remove(img)
+# Leaves, bark and wires keep their light per vertex
+o = obs['foliage']; bpy.ops.object.select_all(action='DESELECT'); o.select_set(True); bpy.context.view_layer.objects.active = o; me = o.data
+at = me.color_attributes.new('Color', 'FLOAT_COLOR', 'POINT'); me.color_attributes.active_color = at; sc.render.bake.target = 'VERTEX_COLORS'; bpy.ops.object.bake(type='COMBINED'); log('foliage baked')
+n = len(me.vertices); c = np.empty(n * 4, np.float32); at.data.foreach_get('color', c); side = math.ceil(math.sqrt(n)); buf = np.ones(side * side * 4, np.float32); buf[:n * 4] = c
+im = bpy.data.images.new('vc', side, side, float_buffer=True); im.pixels.foreach_set(buf); s = sc.render.image_settings; s.file_format = 'PNG'; s.color_mode = 'RGBA'; tmp = bpy.app.tempdir + 'vc.png'; im.save_render(tmp, scene=sc)
+im2 = bpy.data.images.load(tmp); im2.colorspace_settings.name = 'Non-Color'; d = np.empty(side * side * 4, np.float32); im2.pixels.foreach_get(d); leafcol = np.round(d[:n * 4].reshape(-1, 4) * 255).astype(np.uint8); leafcol[:, 3] = 255
+
+# A small GLB written by hand: 16-bit positions and UVs, 8-bit colours (kept in sRGB, the web side decodes them)
+import json, struct
+blob = bytearray(); G = dict(asset=dict(version='2.0'), extensionsUsed=['KHR_mesh_quantization'], extensionsRequired=['KHR_mesh_quantization'], scene=0, scenes=[dict(nodes=[])], nodes=[], meshes=[], accessors=[], bufferViews=[])
+def acc(a, kind, ct, target, norm=False, **kw):
+    while len(blob) % 4: blob.append(0)
+    G['bufferViews'].append(dict(buffer=0, byteOffset=len(blob), byteLength=a.nbytes, target=target, **({'byteStride': a.strides[0]} if target == 34962 else {}))); blob.extend(a.tobytes())
+    G['accessors'].append(dict(bufferView=len(G['bufferViews']) - 1, componentType=ct, count=len(a), type=kind, normalized=norm, **kw)); return len(G['accessors']) - 1
+for name, o in obs.items():
+    me = o.data; me.calc_loop_triangles(); T = len(me.loop_triangles); tv = np.empty(T * 3, np.int32); tl = tv.copy(); tp = np.empty(T, np.int32)
+    me.loop_triangles.foreach_get('vertices', tv); me.loop_triangles.foreach_get('loops', tl); me.loop_triangles.foreach_get('polygon_index', tp)
+    if name in vis: k = np.repeat(vis[name][tp], 3); tv = tv[k]; tl = tl[k]
+    co = np.empty(len(me.vertices) * 3, np.float32); me.vertices.foreach_get('co', co); co = co.reshape(-1, 3)[:, [0, 2, 1]] * (1, 1, -1)
+    uv = None
+    if name != 'foliage': uv = np.empty(len(me.loops) * 2, np.float32); me.uv_layers['bake'].uv.foreach_get('vector', uv); uv = np.round(np.clip(uv.reshape(-1, 2) * (1, -1) + (0, 1), 0, 1) * 65535).astype(np.uint16)
+    key = np.column_stack([tv, uv[tl]]) if uv is not None else tv[:, None]; uq, ix = np.unique(key, axis=0, return_inverse=True); P_ = co[uq[:, 0]]; lo = P_.min(0); half = max((P_.max(0) - lo).max() / 2, 1e-6); mid = (P_.max(0) + lo) / 2
+    q = np.zeros((len(uq), 4), np.int16); q[:, :3] = np.round((P_ - mid) / half * 32767); at_ = dict(POSITION=acc(q, 'VEC3', 5122, 34962, True, min=q[:, :3].min(0).tolist(), max=q[:, :3].max(0).tolist()))
+    if uv is not None: at_['TEXCOORD_0'] = acc(uq[:, 1:].astype(np.uint16), 'VEC2', 5123, 34962, True)
+    else: at_['COLOR_0'] = acc(leafcol[uq[:, 0]], 'VEC4', 5121, 34962, True)
+    big = len(uq) > 65535; ind = acc(ix.ravel().astype(np.uint32 if big else np.uint16), 'SCALAR', 5125 if big else 5123, 34963)
+    G['meshes'].append(dict(name=name, primitives=[dict(attributes=at_, indices=ind)])); G['nodes'].append(dict(name=name, mesh=len(G['meshes']) - 1, translation=[float(x) for x in mid], scale=[float(half)] * 3)); G['scenes'][0]['nodes'].append(len(G['nodes']) - 1)
+    log(name, len(ix.ravel()) // 3, 'triangles', len(uq), 'vertices')
+while len(blob) % 4: blob.append(0)
+G['buffers'] = [dict(byteLength=len(blob))]; j = json.dumps(G, separators=(',', ':')).encode(); j += b' ' * (-len(j) % 4)
+open(f'{OUT}/street.glb', 'wb').write(struct.pack('<III', 0x46546C67, 2, 28 + len(j) + len(blob)) + struct.pack('<II', len(j), 0x4E4F534A) + j + struct.pack('<II', len(blob), 0x004E4942) + blob)
+log('done', {f: os.path.getsize(f'{OUT}/{f}') // 1024 for f in sorted(os.listdir(OUT))})

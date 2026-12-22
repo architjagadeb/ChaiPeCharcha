@@ -6,3 +6,4 @@ dist/
 .env.*
 .claude/
 *.blend1
+__pycache__/

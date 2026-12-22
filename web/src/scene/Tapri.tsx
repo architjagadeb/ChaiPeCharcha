@@ -1,35 +1,62 @@
 import { useFrame } from '@react-three/fiber'
-import { useEffect, useMemo, useRef } from 'react'
-import { Vector3, type PointLight } from 'three'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { BoxGeometry, RepeatWrapping, SRGBColorSpace, TextureLoader, Vector3, type PointLight, type Texture } from 'three'
 import { CHARACTERS, type Vec3 } from '../config/characters'
 import { LAYOUTS, type Mode } from '../config/layout'
 import type { ModelSpec } from '../config/models'
 import { HEAD_ABOVE_SEAT, Kettle, crownOf } from './Character'
 import { Mat } from './Mat'
+import { Sign } from './Sign'
 import { Steam } from './Steam'
-import { signTexture } from './textures'
 
 const WOOD = '#7a4a2a'
 const WOOD_DARK = '#4a2d1c'
 
-function Box({ at, size, color, ry = 0 }: { at: Vec3; size: Vec3; color: string; ry?: number }) {
-  return (
-    <mesh position={at} rotation-y={ry} castShadow receiveShadow>
-      <boxGeometry args={size} />
-      <Mat color={color} />
-    </mesh>
-  )
+/** Worn wood and chipped paint. Grey maps, tinted by each part's colour. Made by blender/street/surfaces.py. */
+const wear: Partial<Record<'wood' | 'paint', Promise<Texture | null>>> = {}
+/** Null until the map arrives, or for good if it cannot load, so the plain colour shows instead. */
+function useWear(kind: 'wood' | 'paint') {
+  const [map, setMap] = useState<Texture | null>(null)
+  useEffect(() => {
+    let live = true
+    wear[kind] ??= new TextureLoader().loadAsync(`${import.meta.env.BASE_URL}street/${kind}.webp`).then(
+      (t) => Object.assign(t, { wrapS: RepeatWrapping, wrapT: RepeatWrapping, colorSpace: SRGBColorSpace, anisotropy: 8 }),
+      () => null,
+    )
+    wear[kind].then((t) => { if (live) setMap(t) })
+    return () => { live = false }
+  }, [kind])
+  return map
 }
 
-function Sign({ at, size, lines, bg, fg, rz = 0 }: { at: Vec3; size: [number, number]; lines: string[]; bg: string; fg: string; rz?: number }) {
-  const key = lines.join('|')
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  const map = useMemo(() => signTexture(lines, bg, fg, 512, Math.round((512 * size[1]) / size[0])), [key, bg, fg, size[0], size[1]])
-  useEffect(() => () => map.dispose(), [map])
+/** A box whose texture keeps the same scale on every face, with the grain along its longest side. */
+function wornBox([w, h, d]: Vec3) {
+  const geometry = new BoxGeometry(w, h, d)
+  const uv = geometry.getAttribute('uv')
+  const faces = [[d, h], [d, h], [w, d], [w, d], [w, h], [w, h]]
+  for (let i = 0; i < uv.count; i++) {
+    const [across, up] = faces[Math.floor(i / 4)]
+    const u = uv.getX(i) * across + w * 0.37
+    const v = uv.getY(i) * up + d * 0.61
+    if (up > across) uv.setXY(i, v, u)
+    else uv.setXY(i, u, v)
+  }
+  return geometry
+}
+
+function WornMat({ color }: { color: string }) {
+  const wooden = color === WOOD || color === WOOD_DARK
+  const map = useWear(wooden ? 'wood' : 'paint')
+  return <meshStandardMaterial key={map ? 'worn' : 'plain'} color={color} map={map} bumpMap={map} bumpScale={wooden ? 0.7 : 0.15} roughness={wooden ? 0.8 : 0.6} />
+}
+
+function Box({ at, size, color, ry = 0 }: { at: Vec3; size: Vec3; color: string; ry?: number }) {
+  const key = size.join()
+  const geometry = useMemo(() => wornBox(size), [key]) // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => () => geometry.dispose(), [geometry])
   return (
-    <mesh position={at} rotation-z={rz}>
-      <planeGeometry args={size} />
-      <meshStandardMaterial map={map} emissiveMap={map} emissive="#ffffff" emissiveIntensity={0.28} roughness={0.9} />
+    <mesh position={at} rotation-y={ry} geometry={geometry} castShadow receiveShadow>
+      <WornMat color={color} />
     </mesh>
   )
 }
@@ -58,7 +85,7 @@ function Bench({ mode, side, specs }: { mode: Mode; side: 'ruling' | 'opposition
           <group key={i} position={[mid.x, mid.y, mid.z]} rotation={[0, Math.atan2(dx, dz), 0]}>
             <mesh rotation-x={-Math.atan2(to.y - from.y, run)} castShadow receiveShadow>
               <boxGeometry args={[0.42, PLANK, from.distanceTo(to) + 0.34]} />
-              <Mat color={WOOD} />
+              <WornMat color={WOOD} />
             </mesh>
           </group>
         )
@@ -175,11 +202,6 @@ export function Tapri({ mode, specs, sellerBusy, hideKettle, reducedMotion }: { 
   const glassZ = phone ? front - 0.13 : LAYOUTS.desktop.pourGlass[1]
   return (
     <group>
-      <mesh rotation-x={-Math.PI / 2} receiveShadow>
-        <circleGeometry args={[14, 48]} />
-        <Mat color="#3a3335" roughness={1} />
-      </mesh>
-
       <Bench mode={mode} side="ruling" specs={specs} />
       <Bench mode={mode} side="opposition" specs={specs} />
 
@@ -214,7 +236,7 @@ export function Tapri({ mode, specs, sellerBusy, hideKettle, reducedMotion }: { 
       ))}
       <mesh position={[0, phone ? 3.3 : 3.12, wallZ + 0.4]} rotation-x={0.14} castShadow>
         <boxGeometry args={[postX * 2 + 0.4, 0.07, 1.1]} />
-        <Mat color="#8c3b2e" />
+        <WornMat color="#8c3b2e" />
       </mesh>
       <Sign
         at={[0, phone ? 2.88 : 2.62, wallZ + 0.3]}
@@ -232,11 +254,11 @@ export function Tapri({ mode, specs, sellerBusy, hideKettle, reducedMotion }: { 
 
       {!phone && (
         <group position={[-3.3, 0, -1.6]}>
-          <Box at={[0, 1.5, 0]} size={[0.08, 3, 0.08]} color="#252a36" />
-          <Box at={[0.22, 2.98, 0]} size={[0.5, 0.06, 0.1]} color="#252a36" />
+          <Box at={[0, 1.5, 0]} size={[0.05, 3, 0.05]} color="#252a36" />
+          <Box at={[0.22, 2.98, 0]} size={[0.5, 0.035, 0.05]} color="#252a36" />
           <mesh position={[0.42, 2.9, 0]}>
             <sphereGeometry args={[0.09, 12, 10]} />
-            <meshBasicMaterial color="#cfe0ff" />
+            <meshBasicMaterial color="#eaf2ff" toneMapped={false} />
           </mesh>
           <pointLight position={[0.42, 2.8, 0.1]} color="#8fb0ff" intensity={6} distance={6} />
         </group>
@@ -246,7 +268,7 @@ export function Tapri({ mode, specs, sellerBusy, hideKettle, reducedMotion }: { 
       <group position={[0, 0, phone ? 0.8 : 0.95]} scale={phone ? [0.75, 1, 0.75] : 1}>
         <mesh position-y={0.42} castShadow receiveShadow>
           <cylinderGeometry args={[0.34, 0.34, 0.06, 28]} />
-          <Mat color={WOOD} />
+          <WornMat color={WOOD} />
         </mesh>
         <Box at={[0, 0.2, 0]} size={[0.1, 0.4, 0.1]} color={WOOD_DARK} />
         <Glass at={[-0.1, 0.45, 0.05]} />

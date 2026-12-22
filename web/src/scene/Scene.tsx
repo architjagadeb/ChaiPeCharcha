@@ -6,6 +6,7 @@ import { MODELS } from '../config/models'
 import { USE_AKHILESH_MODEL, USE_GADKARI_MODEL, USE_MAMATA_MODEL, USE_MODI_MODEL, USE_NIRMALA_MODEL, USE_RAHUL_MODEL, USE_RAVI_MODEL } from '../config/flags'
 import { fovFor, LAYOUTS, modeFor, type Mode } from '../config/layout'
 import { Character } from './Character'
+import { Landscape } from './Landscape'
 import { Tapri } from './Tapri'
 
 function CameraRig({ mode, reducedMotion }: { mode: Mode; reducedMotion: boolean }) {
@@ -91,6 +92,7 @@ function World({ activeId, focusedId, reducedMotion, turn, onSelect }: Omit<Prop
         shadow-mapSize={[1024, 1024]} shadow-camera-left={-4} shadow-camera-right={4}
         shadow-camera-top={4} shadow-camera-bottom={-4} shadow-bias={-0.0005} shadow-normalBias={0.02} />
       <directionalLight position={[-4, 3, -1]} color="#5d7fe0" intensity={0.9} />
+      <Landscape />
       <Tapri mode={mode} specs={specs} sellerBusy={activeId === 'modi'} hideKettle={modiModel} reducedMotion={reducedMotion} />
       {CHARACTERS.map((c, i) => (
         <Character key={c.id} data={c} index={i} mode={mode} active={activeId === c.id}
@@ -108,7 +110,7 @@ export default function Scene({ onReady, onContextLost, ...props }: Props) {
     <Canvas
       shadows="percentage"
       dpr={[1, 1.75]}
-      camera={{ near: 0.1, far: 60 }}
+      camera={{ near: 0.1, far: 90 }}
       onPointerMissed={() => props.onSelect(null)}
       onCreated={({ gl }) => {
         gl.domElement.addEventListener('webglcontextlost', onContextLost)
@@ -116,7 +118,7 @@ export default function Scene({ onReady, onContextLost, ...props }: Props) {
       }}
     >
       <color attach="background" args={['#0e1430']} />
-      <fog attach="fog" args={['#0e1430', 8, 18]} />
+      <fog attach="fog" args={['#0e1430', 11, 38]} />
       <World {...props} />
     </Canvas>
   )
