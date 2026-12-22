@@ -1,8 +1,8 @@
-import { useFrame, useLoader } from '@react-three/fiber'
+import { useFrame } from '@react-three/fiber'
 import { useEffect, useMemo, useRef } from 'react'
 import { AnimationMixer, LoopOnce, type AnimationAction, type AnimationClip, type Group, type Mesh } from 'three'
-import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import type { ModelSpec } from '../config/models'
+import { useModel } from './modelFile'
 
 /** Seconds to blend between idle and talk. */
 const FADE = 0.25
@@ -65,7 +65,7 @@ function useClips(root: Group, clips: AnimationClip[], spec: ModelSpec, active: 
 }
 
 export function CharacterModel({ spec, feetY, height, active, turn, reducedMotion }: Props) {
-  const { scene, animations } = useLoader(GLTFLoader, `${import.meta.env.BASE_URL}${spec.path}`)
+  const { scene, animations } = useModel(spec.path)
   const mixer = useClips(scene, animations, spec, active, turn, reducedMotion)
   const scale = height / spec.height
 

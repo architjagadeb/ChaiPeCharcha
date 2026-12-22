@@ -1,10 +1,10 @@
-import { createPortal, useFrame, useLoader, useThree } from '@react-three/fiber'
+import { createPortal, useFrame, useThree } from '@react-three/fiber'
 import { useEffect, useMemo, useRef, type RefObject } from 'react'
 import { AnimationMixer, LoopOnce, type AnimationAction, type AnimationClip, type Group, type Mesh } from 'three'
-import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
+import { useModel } from './modelFile'
 import { usePourFx } from './PourFx'
 
-const URL = `${import.meta.env.BASE_URL}models/base_rigged.glb`
+const FILE = 'models/base_rigged.glb'
 /** Height of the model in its file, feet at y = 0. */
 const MODEL_HEIGHT = 1.6
 
@@ -72,7 +72,7 @@ function useModiClips(root: Group, clips: AnimationClip[], active: boolean, turn
 }
 
 export function ModiModel({ feetY, height, torso, active, turn, reducedMotion, pourGlass }: Props) {
-  const { scene, animations } = useLoader(GLTFLoader, URL)
+  const { scene, animations } = useModel(FILE)
   const { mixer, actions } = useModiClips(scene, animations, active, turn, reducedMotion)
   const body = useRef<Group>(null)
   const scale = height / MODEL_HEIGHT

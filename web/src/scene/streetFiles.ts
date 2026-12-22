@@ -10,7 +10,7 @@ export const streetUrl = (file: string) => `${import.meta.env.BASE_URL}street/${
 
 /** Half-size pictures on small screens, to spare phone memory. Chosen once, so turning a phone does not load both. */
 let small: boolean | undefined
-function useSuffix() {
+export function useSuffix() {
   const side = useThree((s) => Math.min(s.size.width, s.size.height))
   small ??= side < 600
   return small ? '_s' : ''
