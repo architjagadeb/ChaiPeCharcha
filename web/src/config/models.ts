@@ -13,7 +13,8 @@ export interface ModelSpec {
 }
 
 export const MODELS: Record<string, ModelSpec> = {
-  akhilesh: { path: 'models/akhilesh.glb', idle: 'sit_idle', talk: 'sit_talk', height: 1.32, seat: 0.4 },
+  // His cap top is at 1.297. The larger height scales him down so he sits on the baked bench
+  akhilesh: { path: 'models/akhilesh.glb', idle: 'sit_idle', talk: 'sit_talk', height: 1.34, seat: 0.4 },
   // His head is at 1.281, 1.313 with the hair. The larger height scales him down so he sits on the baked bench
   rahul: { path: 'models/rahul.glb', idle: 'sit_idle', talk: 'sit_talk', height: 1.34, seat: 0.4 },
   mamata: { path: 'models/mamata.glb', idle: 'sit_idle', talk: 'sit_talk', height: 1.31, seat: 0.4 },
