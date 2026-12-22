@@ -13,15 +13,18 @@ button { font: inherit; color: #1b1206; background: #ffd166; border: 0; border-r
 .parody { position: absolute; pointer-events: none; right: 20px; top: calc(16px + env(safe-area-inset-top)); font-size: 12px; line-height: 20px; color: #ffffffd9; text-shadow: 0 1px 3px #000c, 0 0 10px #0008; }
 
 /* The shared display: a small frosted-glass player that also shows what people say. */
-.dock { position: absolute; left: 50%; bottom: calc(6px + env(safe-area-inset-bottom)); transform: translateX(-50%); width: min(340px, calc(100% - 24px)); }
+.dock { position: absolute; left: 50%; bottom: calc(6px + env(safe-area-inset-bottom)); transform: translateX(-50%); width: min(372px, calc(100% - 24px)); }
 .radio { display: flex; align-items: center; gap: 4px; height: 62px; padding: 0 9px 0 7px; border: 1px solid #ffffff4d; border-radius: 31px; background: linear-gradient(#ffffff24, #ffffff0f), #120d0a73; -webkit-backdrop-filter: blur(10px) saturate(1.3); backdrop-filter: blur(10px) saturate(1.3); box-shadow: inset 0 1px 0 #ffffff40, 0 8px 24px #0006; color: #fff; }
 .radio-disc { flex: 0 0 48px; height: 48px; }
 .radio[data-playing="true"] .radio-disc { animation: spin 6s linear infinite; }
 @keyframes spin { to { transform: rotate(1turn); } }
 .radio-track { flex: 1; min-width: 0; margin-left: 8px; display: grid; line-height: 1.35; }
 .radio-track strong, .radio-track span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.radio-track strong { font-size: 15px; font-weight: 600; }
+.radio-track strong { font-size: 14px; font-weight: 600; }
 .radio-track span { font-size: 12px; color: #ffffffc7; }
+.radio-time { display: flex; align-items: center; gap: 6px; font-size: 10px; line-height: 12px; font-variant-numeric: tabular-nums; color: #ffffffc7; }
+.radio-time i { flex: 1; height: 2px; border-radius: 1px; background: #ffffff40; }
+.radio-time b { display: block; height: 100%; border-radius: 1px; background: #ffc56b; }
 /* 44 px to tap, 36 px to see */
 .radio button { flex: 0 0 44px; height: 44px; margin: 0 -2px; display: grid; place-content: center; padding: 0; color: #fff; border: 4px solid #0000; border-radius: 50%; background: #ffffff1f padding-box; }
 .radio button.radio-play { background-color: #ffffff47; }
@@ -34,23 +37,34 @@ button { font: inherit; color: #1b1206; background: #ffd166; border: 0; border-r
 .radio-talk:empty { position: absolute; }
 .radio-talk strong { font-size: 12px; font-weight: 600; color: #ffc56b; }
 .radio-talk span { font-size: 15px; text-wrap: balance; }
+/* The radio's video. YouTube allows nothing smaller than 200 x 200. */
+.tv { position: absolute; right: calc(14px + env(safe-area-inset-right)); bottom: calc(14px + env(safe-area-inset-bottom)); width: 220px; height: 200px; overflow: hidden; border-radius: 14px; background: #000; box-shadow: 0 0 0 1px #ffffff40, 0 10px 28px #0009; transition: opacity 0.25s, transform 0.25s, visibility 0.25s; }
+.tv[data-on="false"] { opacity: 0; visibility: hidden; transform: translateY(12px); }
+.tv > div { width: 100%; height: 100%; }
+.tv iframe { display: block; border: 0; }
 .credit { text-align: center; font-size: 12px; color: #ffffffd1; text-shadow: 0 1px 3px #000c, 0 0 8px #0009; }
 .credit span { font-size: 11px; }
 .credit a { display: inline-block; padding: 6px 8px 6px 2px; color: #fff; text-decoration: underline; text-decoration-color: #ffffff80; text-underline-offset: 3px; }
 .credit a:hover { text-decoration-color: #fff; }
 
 @media (orientation: portrait) {
+  .tv { right: auto; left: calc(50% - 100px); bottom: calc(102px + env(safe-area-inset-bottom)); width: 200px; }
   .status { left: 14px; top: calc(10px + env(safe-area-inset-top)); }
   .parody { left: 14px; right: auto; top: calc(31px + env(safe-area-inset-top)); font-size: 11px; }
 }
+/* The view slides up for the video here, which brings the stall's sign behind the label */
+@media (orientation: portrait) and (max-height: 760px) {
+  main:has(.tv[data-on="true"]) .parody { left: 8px; padding: 0 6px; border-radius: 6px; background: #0e1430d9; }
+}
 @media (orientation: landscape) and (max-height: 500px) {
+  .tv { width: 200px; bottom: calc(8px + env(safe-area-inset-bottom)); right: calc(8px + env(safe-area-inset-right)); }
   .status, .parody { top: calc(8px + env(safe-area-inset-top)); }
-  .dock { bottom: env(safe-area-inset-bottom); width: 310px; }
+  .dock { bottom: env(safe-area-inset-bottom); width: 350px; }
   .radio { height: 54px; }
   .radio-disc { flex-basis: 40px; height: 40px; }
   .radio-talk span { font-size: 14px; }
 }
-@media (prefers-reduced-motion: reduce) { .radio[data-playing="true"] .radio-disc { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .radio[data-playing="true"] .radio-disc { animation: none; } .tv { transition: none; } }
 
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 /* Keyboard route to each character: off screen until focused. */

@@ -1,5 +1,5 @@
 import { Canvas, useFrame, useThree } from '@react-three/fiber'
-import { useEffect, useLayoutEffect, useMemo, useState } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { MathUtils, PerspectiveCamera, Vector3 } from 'three'
 import { CHARACTERS } from '../config/characters'
 import { MODELS } from '../config/models'
@@ -9,7 +9,13 @@ import { Character } from './Character'
 import { Landscape } from './Landscape'
 import { Tapri } from './Tapri'
 
-function CameraRig({ mode, reducedMotion }: { mode: Mode; reducedMotion: boolean }) {
+/** Pixels to slide the view up on upright phones, so the video under the group does not cover the front two faces. */
+function liftFor(mode: Mode, height: number, videoOn: boolean) {
+  const videoTop = height - 304
+  return mode === 'portrait' && videoOn ? Math.max(0, height * 0.66 - videoTop) : 0
+}
+
+function CameraRig({ mode, reducedMotion, videoOn }: { mode: Mode; reducedMotion: boolean; videoOn: boolean }) {
   const camera = useThree((s) => s.camera) as PerspectiveCamera
   const aspect = useThree((s) => s.size.width / s.size.height)
   const target = useMemo(() => new Vector3(...LAYOUTS[mode].target), [mode])
@@ -21,7 +27,14 @@ function CameraRig({ mode, reducedMotion }: { mode: Mode; reducedMotion: boolean
     camera.updateProjectionMatrix()
   }, [camera, mode, aspect, target])
 
-  useFrame(({ pointer }, delta) => {
+  const lift = useRef(0)
+  useFrame(({ pointer, size }, delta) => {
+    const want = liftFor(mode, size.height, videoOn)
+    if (want || lift.current) {
+      lift.current = reducedMotion || Math.abs(want - lift.current) < 0.5 ? want : MathUtils.damp(lift.current, want, 5, delta)
+      if (lift.current) camera.setViewOffset(size.width, size.height, 0, lift.current, size.width, size.height)
+      else camera.clearViewOffset()
+    }
     if (reducedMotion) return
     const [x, y] = LAYOUTS[mode].camera
     camera.position.x = MathUtils.damp(camera.position.x, x + pointer.x * 0.16, 2.5, delta)
@@ -59,6 +72,8 @@ interface Props {
   activeId: string | null
   focusedId: string | null
   reducedMotion: boolean
+  /** The radio's video is showing. */
+  videoOn: boolean
   /** Counts picks, so picking the same person again replays the reaction. */
   turn: number
   onSelect: (id: string | null) => void
@@ -66,7 +81,7 @@ interface Props {
   onContextLost: () => void
 }
 
-function World({ activeId, focusedId, reducedMotion, turn, onSelect }: Omit<Props, 'onReady' | 'onContextLost'>) {
+function World({ activeId, focusedId, reducedMotion, videoOn, turn, onSelect }: Omit<Props, 'onReady' | 'onContextLost'>) {
   const mode = useThree((s) => modeFor(s.size.width / s.size.height))
   const [modelFailed, setModelFailed] = useState(false)
   const modiModel = USE_MODI_MODEL && !modelFailed
@@ -86,7 +101,7 @@ function World({ activeId, focusedId, reducedMotion, turn, onSelect }: Omit<Prop
   }
   return (
     <>
-      <CameraRig mode={mode} reducedMotion={reducedMotion} />
+      <CameraRig mode={mode} reducedMotion={reducedMotion} videoOn={videoOn} />
       <hemisphereLight args={['#7f97d9', '#3b2418', 0.85]} />
       <directionalLight position={[2.5, 5, 4]} color="#ffd9ae" intensity={1.5} castShadow
         shadow-mapSize={[1024, 1024]} shadow-camera-left={-4} shadow-camera-right={4}

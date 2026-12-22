@@ -39,6 +39,7 @@ export default function App() {
   // `turn` restarts the timer when the same character is picked again.
   const [speech, setSpeech] = useState<{ id: string; turn: number } | null>(null)
   const [focusedId, setFocusedId] = useState<string | null>(null)
+  const [videoOn, setVideoOn] = useState(false)
   const reducedMotion = useReducedMotion()
 
   const select = useCallback((id: string | null) => {
@@ -67,7 +68,7 @@ export default function App() {
       <ErrorBoundary>
         <Suspense fallback={null}>
           <Scene activeId={speech?.id ?? null} focusedId={focusedId} reducedMotion={reducedMotion}
-            turn={speech?.turn ?? 0} onSelect={select} onReady={onReady} onContextLost={onLost} />
+            turn={speech?.turn ?? 0} videoOn={videoOn} onSelect={select} onReady={onReady} onContextLost={onLost} />
         </Suspense>
 
         {!ready && <div className="notice" role="status">Chai is brewing…</div>}
@@ -85,7 +86,7 @@ export default function App() {
                 </button>
               ))}
             </nav>
-            <Radio speech={speaker ?? null} showHint={!hasPicked} />
+            <Radio speech={speaker ?? null} showHint={!hasPicked} onScreen={setVideoOn} />
           </>
         )}
       </ErrorBoundary>

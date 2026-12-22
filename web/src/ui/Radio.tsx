@@ -1,18 +1,15 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
+import { STATION } from '../config/radio'
+import { useRadio } from './useRadio'
 
 export const MAX_LINE = 70
-
-// Placeholders. No audio yet, so the controls only change what is shown.
-const TRACKS = [
-  { title: 'Raat Ki Chai', artist: 'Placeholder FM' },
-  { title: 'Kulhad Blues', artist: 'Placeholder FM' },
-  { title: 'Adrak Wali Dhun', artist: 'Placeholder FM' },
-]
 
 interface Props {
   speech: { name: string; line: string } | null
   /** Show the tap hint until someone has been picked once. */
   showHint: boolean
+  /** Told when the video comes and goes, so the scene can make room for it. */
+  onScreen: (on: boolean) => void
 }
 
 const fit = (line: string) => (line.length > MAX_LINE ? `${line.slice(0, MAX_LINE - 1).trimEnd()}…` : line)
@@ -21,15 +18,32 @@ function Icon({ d, solid = false }: { d: string; solid?: boolean }) {
   return <svg viewBox="0 0 24 24" aria-hidden="true" className={solid ? 'solid' : undefined}><path d={d} /></svg>
 }
 
-export function Radio({ speech, showHint }: Props) {
-  const [index, setIndex] = useState(0)
-  const [playing, setPlaying] = useState(false)
-  const track = TRACKS[index]
-  const step = (by: number) => setIndex((i) => (i + by + TRACKS.length) % TRACKS.length)
+const clock = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`
+
+export function Radio({ speech, showHint, onScreen }: Props) {
+  const { screen, state, song, time, toggle, step } = useRadio()
+  const on = state === 'playing' || state === 'loading'
+  // A browser may refuse to start sound by itself; the video's own button always works.
+  const [slow, setSlow] = useState(false)
+  useEffect(() => {
+    setSlow(false)
+    if (state !== 'loading') return
+    const timer = window.setTimeout(() => setSlow(true), 6000)
+    return () => window.clearTimeout(timer)
+  }, [state])
+  useEffect(() => onScreen(on), [on, onScreen])
+
+  const under = state === 'failed' ? 'Off air. Try again later'
+    : state === 'loading' ? (slow ? 'Tap the video to start' : 'Tuning in…')
+      : song && state !== 'off' ? song.artist
+        : showHint ? 'Tap anyone to talk' : 'Old songs, hot chai'
 
   return (
+    <>
+    {/* YouTube asks for its video to stay in view while it plays */}
+    <div className="tv" data-on={on} inert={!on}><div ref={screen} /></div>
     <div className="dock">
-      <section className="radio" aria-label="Tapri radio" data-mode={speech ? 'talk' : 'music'} data-playing={playing}>
+      <section className="radio" aria-label="Tapri radio" data-mode={speech ? 'talk' : 'music'} data-playing={state === 'playing'}>
         {!speech && (
           <>
             <svg className="radio-disc" viewBox="0 0 48 48" aria-hidden="true">
@@ -39,16 +53,22 @@ export function Radio({ speech, showHint }: Props) {
               <path d="M17 18h14l-2.4 13h-9.2z" fill="#7a3216" /><path d="M17.4 20h13.2l-.5 2.6H17.9z" fill="#f3d3a0" />
             </svg>
             <div className="radio-track">
-              <strong>{track.title}</strong>
-              <span>{showHint ? 'Tap anyone to talk' : track.artist}</span>
+              <strong>{song?.title ?? STATION}</strong>
+              <span>{under}</span>
+              {song && time.of > 0 && (
+                <div className="radio-time">
+                  <i><b style={{ width: `${Math.min(100, (time.at / time.of) * 100)}%` }} /></i>
+                  {clock(time.at)} / {clock(time.of)}
+                </div>
+              )}
             </div>
-            <button type="button" aria-label="Previous track" onClick={() => step(-1)}>
+            <button type="button" aria-label="Previous song" onClick={() => step(-1)}>
               <Icon d="M15 5l-7 7 7 7" />
             </button>
-            <button type="button" className="radio-play" aria-label={playing ? 'Pause' : 'Play'} onClick={() => setPlaying((p) => !p)}>
-              <Icon solid d={playing ? 'M7 5h4v14H7zM13 5h4v14h-4z' : 'M8 5l12 7-12 7z'} />
+            <button type="button" className="radio-play" aria-label={state === 'playing' ? 'Pause' : 'Play'} onClick={toggle}>
+              <Icon solid d={state === 'playing' ? 'M7 5h4v14H7zM13 5h4v14h-4z' : 'M8 5l12 7-12 7z'} />
             </button>
-            <button type="button" aria-label="Next track" onClick={() => step(1)}>
+            <button type="button" aria-label="Next song" onClick={() => step(1)}>
               <Icon d="M9 5l7 7-7 7" />
             </button>
           </>
@@ -63,5 +83,6 @@ export function Radio({ speech, showHint }: Props) {
         <a href="https://architjagadeb.vercel.app/" target="_blank" rel="noopener">Archit</a>
       </p>
     </div>
+    </>
   )
 }
