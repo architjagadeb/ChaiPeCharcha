@@ -14,10 +14,12 @@ export interface ModelSpec {
 
 export const MODELS: Record<string, ModelSpec> = {
   akhilesh: { path: 'models/akhilesh.glb', idle: 'sit_idle', talk: 'sit_talk', height: 1.32, seat: 0.4 },
-  rahul: { path: 'models/rahul.glb', idle: 'sit_idle', talk: 'sit_talk', height: 1.32, seat: 0.4 },
+  // His head is at 1.281, 1.313 with the hair. The larger height scales him down so he sits on the baked bench
+  rahul: { path: 'models/rahul.glb', idle: 'sit_idle', talk: 'sit_talk', height: 1.34, seat: 0.4 },
   mamata: { path: 'models/mamata.glb', idle: 'sit_idle', talk: 'sit_talk', height: 1.31, seat: 0.4 },
   nirmala: { path: 'models/nirmala.glb', idle: 'sit_idle', talk: 'sit_talk', height: 1.31, seat: 0.4 },
-  gadkari: { path: 'models/gadkari.glb', idle: 'sit_idle', talk: 'sit_talk', height: 1.34, seat: 0.4 },
-  // 1.38 to the top of his quiff
-  ravi: { path: 'models/ravi.glb', idle: 'sit_idle', talk: 'sit_talk', height: 1.325, seat: 0.4 },
+  // His head is at 1.238. The larger height scales him down so he sits on the baked bench
+  gadkari: { path: 'models/gadkari.glb', idle: 'sit_idle', talk: 'sit_talk', height: 1.327, seat: 0.4 },
+  // His head is at 1.298, 1.335 with the hair. The larger height scales him down so he sits on the baked bench
+  ravi: { path: 'models/ravi.glb', idle: 'sit_idle', talk: 'sit_talk', height: 1.34, seat: 0.4 },
 }
