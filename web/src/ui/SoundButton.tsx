@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { createAmbience } from '../audio/ambience'
 import type { SceneId } from '../config/scenes'
-import { onRide, rideTime } from '../config/traffic'
+import { onNoise, rideTime } from '../config/traffic'
 import { useCarSong } from './useCarSong'
 
 const KEY = 'tapri-sound'
@@ -34,7 +34,8 @@ export function SoundButton({ scene, music }: { scene: SceneId; music: boolean }
   const { play } = song
   useEffect(() => {
     if (!on) return
-    return onRide((who) => {
+    return onNoise((who) => {
+      if (who === 'dog') ambience.current?.bark()
       if (who !== 'alto') return
       const seconds = rideTime('alto')
       const car = ambience.current?.pass(seconds)

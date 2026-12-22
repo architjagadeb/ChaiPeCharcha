@@ -78,3 +78,6 @@ export function pick<T>(from: readonly T[], last?: T): T {
   const rest = from.length > 1 ? from.filter((x) => x !== last) : from
   return rest[Math.floor(Math.random() * rest.length)]
 }
+
+/** The dog's side of it, when patted. */
+export const DOG = { name: 'Moti', lines: ['Bhow! Biscuit hai kya?', 'Sone do yaar, night duty thi.', 'Bhow bhow! Rusk bhi chalega.', 'Haan haan, thoda kaan ke peeche.'] }

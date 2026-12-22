@@ -1,10 +1,11 @@
-"""What passes by or sits about on top of the baked street: the Alto. Writes web/public/street/traffic.glb.
+"""What passes by or sits about on top of the baked street: the Alto and the dog. Writes web/public/street/traffic.glb.
 Run: blender -b --factory-startup -P traffic.py            (bake and write)
      blender -b --factory-startup -P traffic.py -- out.png (just look: side, rear and front views)
-Everything is lit once by a plain soft sky; the web side tints it for each scene."""
+The vehicles are lit once by a plain soft sky, and the web side tints them for each scene. The dog keeps its plain
+colours and is lit on the web like the people beside it. `-- dog out.png` looks at the dog instead."""
 import bpy, os, sys, math, json, struct, numpy as np
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from geo import *; import mats as m, street
+from geo import *; import mats as m, street, people
 OUT = os.path.abspath(os.path.join(os.path.dirname(__file__), '../../web/public/street/traffic.glb'))
 
 def curve(pts):
@@ -78,6 +79,46 @@ def alto():
     cyl(S, K, (-1.735, 0, .82), (-1.755, 0, .82), .02, n=16); tube(S, K, [(-1.665, .02, 1.035), (-1.66, .28, 1.09)], .009, 6); cyl(S, C, (-1.62, -.42, .24), (-1.84, -.42, .235), .024, n=12)
     tube(S, K, [(.3, .5, 1.36), (-.35, .52, 1.95)], .006, 5)   # radio aerial
 
+# The dog's joints, as it stands facing +x: name, the joint it hangs from, and where it is (x, y, z up)
+BONES = [('body', None, (0, 0, .40)), ('neck', 'body', (.25, 0, .49)), ('head', 'neck', (.375, 0, .655)), ('eyes', 'head', (.44, 0, .69)), ('tail', 'body', (-.285, 0, .485)), ('tip', 'tail', (-.42, 0, .59))]
+for tag, s in (('L', 1), ('R', -1)):
+    BONES += [('foreUp' + tag, 'body', (.20, s * .065, .38)), ('foreLow' + tag, 'foreUp' + tag, (.17, s * .07, .24)), ('forePaw' + tag, 'foreLow' + tag, (.19, s * .07, .10)),
+              ('hindUp' + tag, 'body', (-.21, s * .065, .42)), ('hindLow' + tag, 'hindUp' + tag, (-.15, s * .08, .26)), ('hindPaw' + tag, 'hindLow' + tag, (-.27, s * .075, .14))]
+AT = {n: V(p) for n, _, p in BONES}
+def dog():
+    """Tan street dog. Returns the object, its colours, and which joints each point follows."""
+    people.S = 'dog'; toe = {'fore': (.225, .028), 'hind': (-.23, .028)}; parts = [('b', (.17, 0, .42), .105, (1.15, .88, 1.12)), ('l', [(.12, 0, .42), (-.02, 0, .435), (-.2, 0, .445)], [.1, .082, .088]), ('b', (-.2, 0, .44), .092, (1.1, .95, 1)),
+        ('l', [(.2, 0, .46), (.30, 0, .56), (.375, 0, .65)], [.09, .066, .056]), ('b', (.392, 0, .675), .068, (1.05, .95, .95)), ('l', [(.43, 0, .66), (.50, 0, .648), (.54, 0, .642)], [.045, .034, .026]),
+        ('l', [(-.27, 0, .475), (-.36, 0, .53), (-.42, 0, .59), (-.445, 0, .67), (-.41, 0, .735), (-.355, 0, .745)], [.03, .024, .023, .022, .02, .012])]
+    for t, s in (('L', 1), ('R', -1)):
+        for k, r in (('fore', (.052, .033, .023, .022)), ('hind', (.074, .046, .022, .022))):
+            p = [AT[k + j + t] for j in ('Up', 'Low', 'Paw')]; x, z = toe[k]; parts += [('l', [tuple(q) for q in p] + [(x, p[2].y, z)], r), ('b', (x + .018, p[2].y, .027), .028, (1.35, .95, .85))]
+        # Ears, upright with the tips falling forward
+        parts += [('l', [(.372, s * .038, .715), (.362, s * .056, .765), (.372, s * .064, .80)], [.026, .02, .009])]
+    skin = people.blob(None, parts, .0085, 3, 2.2); n0 = len(skin.data.vertices)
+    ball('dog', None, (.562, 0, .653), .0155, (.85, 1.15, .85)); [ball('dog', None, (.443, s * .038, .69), .0125) for s in (-1, 1)]
+    bpy.ops.object.select_all(action='DESELECT')
+    for o in group['dog']: o.select_set(True)
+    bpy.context.view_layer.objects.active = skin; bpy.ops.object.join(); o = bpy.context.object; co = np.array([v.co[:] for v in o.data.vertices]); n = len(co); x, y, z = co.T; rng = np.random.default_rng(4)
+    step = lambda a, b, v: (lambda t: t * t * (3 - 2 * t))(np.clip((v - a) / (b - a), 0, 1))[:, None]; mix = lambda a, b, t: a * (1 - t) + np.array(b) * t
+    nz = np.array([v.normal.z for v in o.data.vertices]); c = np.tile(np.array([.70, .47, .27]), (n, 1)); wob = .012 * np.sin(x * 61 + y * 47) + .01 * np.sin(z * 83 - x * 29)
+    c = mix(c, (.50, .31, .17), step(.2, .95, nz) * step(.36, .5, z) * (step(.36, .3, x))); c = mix(c, (.88, .77, .62), step(.35, .9, -nz) * step(.2, .32, z)); c = mix(c, (.90, .82, .70), step(.24, .3, x + wob) * step(.55, .47, z + wob) * step(.3, .4, z))
+    c = mix(c, (.90, .83, .72), step(.12, .075, z + wob)); c = mix(c, (.20, .14, .11), step(.475, .53, x + wob * .5)); c = mix(c, (.36, .23, .15), step(.745, .8, z) * step(.3, .33, x)); c = mix(c, (.90, .82, .70), step(.70, .74, z) * step(-.33, -.36, x))
+    c *= 1 + rng.normal(0, .035, n)[:, None]; c[n0:] = (.035, .028, .028); col = np.column_stack([np.clip(np.round(c * 255), 0, 255), np.full(n, 255)]).astype(np.uint8)
+    # Each point follows its nearest joints, blended where they meet
+    names = [b[0] for b in BONES]; ends = {'body': [(.2, 0, .43), (-.22, 0, .44)], 'neck': [AT['neck'], AT['head']], 'head': [AT['head'], V((.54, 0, .642))], 'tail': [AT['tail'], AT['tip']], 'tip': [AT['tip'], V((-.445, 0, .67)), V((-.36, 0, .745))]}; girth = {'body': .1, 'neck': .06, 'head': .055, 'tail': .024, 'tip': .02}
+    for t in 'LR':
+        for k, r in (('fore', (.05, .032, .024)), ('hind', (.07, .044, .024))): u, l, p = (AT[k + j + t] for j in ('Up', 'Low', 'Paw')); ends |= {k + 'Up' + t: [u, l], k + 'Low' + t: [l, p], k + 'Paw' + t: [p, V((toe[k][0] + .03, p.y, .027))]}; girth |= dict(zip((k + 'Up' + t, k + 'Low' + t, k + 'Paw' + t), r))
+    D = np.full((n, len(names)), 9.)
+    for k, pts in ends.items():
+        for a, b in zip(pts, pts[1:]):
+            a, b = np.array(a), np.array(b); d = b - a; t = np.clip((co - a) @ d / (d @ d), 0, 1); D[:, names.index(k)] = np.minimum(D[:, names.index(k)], np.linalg.norm(co - a - t[:, None] * d, axis=1) / girth[k])
+    for t, s in (('L', 1), ('R', -1)):   # a leg never pulls on the other side
+        for j, k in enumerate(names):
+            if k[-1] == t and k[:4] in ('fore', 'hind'): D[:, j] += 9 * (y * s < -.005)
+    W = np.exp(-(D - D.min(1, keepdims=True)) * 5.5); W[D > D.min(1, keepdims=True) + .8] = 0; W[n0:] = 0; W[n0:, names.index('head')] = 1; eye = np.arange(n) >= n0; eye &= x < .5; W[eye] = 0; W[eye, names.index('eyes')] = 1
+    J = np.argsort(-W, 1)[:, :4]; w = np.take_along_axis(W, J, 1); w /= w.sum(1, keepdims=True); w = np.round(w * 255); w[:, 0] += 255 - w.sum(1); return o, col, J.astype(np.uint8), w.astype(np.uint8)
+
 def ground(): box('floor', m.concrete(.12), (0, 0, -.05), (30, 30, .1))
 def light():
     w = bpy.data.worlds.new('w'); bpy.context.scene.world = w; w.use_nodes = True; b = w.node_tree.nodes['Background']; b.inputs[0].default_value = (.62, .72, .9, 1); b.inputs[1].default_value = .62
@@ -87,6 +128,11 @@ def setup():
     sc = bpy.context.scene; sc.view_settings.view_transform = 'AgX'; sc.view_settings.exposure = .6; return sc
 
 THINGS = {'alto': alto}
+def look_dog(out):
+    sc = setup(); o, col, _, _ = dog(); at = o.data.color_attributes.new('c', 'FLOAT_COLOR', 'POINT'); at.data.foreach_set('color', (np.where(col / 255. > .04, (col / 255. + .055) / 1.055, .04) ** 2.4).astype(np.float32).ravel()); o.data.shade_smooth()
+    n = m.N('coat'); a = n.new('ShaderNodeVertexColor', layer_name='c'); o.data.materials.clear(); o.data.materials.append(n.done(a.outputs[0], .9)); street.camera(); street.cycles(24); cam = sc.camera; cam.data.angle = math.radians(22); sc.render.resolution_x, sc.render.resolution_y = 760, 620
+    for name, p in {'side': (.1, -2.6, .75), 'front': (2.1, -1.6, .8)}.items():
+        cam.location = p; cam.rotation_euler = (V((.05, 0, .4)) - V(p)).to_track_quat('-Z', 'Y').to_euler(); sc.render.filepath = out.replace('.png', f'_{name}.png'); bpy.ops.render.render(write_still=True)
 def look(out):
     sc = setup(); alto(); street.camera(); street.cycles(24); cam = sc.camera; cam.data.angle = math.radians(24); sc.render.resolution_x, sc.render.resolution_y = 900, 560
     for name, p in {'side': (0, -10.5, 1.9), 'rear': (-9.5, -1.6, 1.5), 'front': (7.2, -7.0, 2.2)}.items():
@@ -104,21 +150,26 @@ def bake(o, sc):
     n = len(me.vertices); c = np.empty(n * 4, np.float32); at.data.foreach_get('color', c); k = math.ceil(math.sqrt(n)); buf = np.ones(k * k * 4, np.float32); buf[:n * 4] = c
     im = bpy.data.images.new('vc', k, k, float_buffer=True); im.pixels.foreach_set(buf); s = sc.render.image_settings; s.file_format = 'PNG'; s.color_mode = 'RGBA'; tmp = bpy.app.tempdir + 'vc.png'; im.save_render(tmp, scene=sc)
     im = bpy.data.images.load(tmp); im.colorspace_settings.name = 'Non-Color'; d = np.empty(k * k * 4, np.float32); im.pixels.foreach_get(d); d = np.round(d[:n * 4].reshape(-1, 4) * 255).astype(np.uint8); d[:, 3] = 255; return d
-def write(name, o, col):
+def write(name, o, col, joints=None, weights=None):
     me = o.data; me.calc_loop_triangles(); t = np.empty(len(me.loop_triangles) * 3, np.int32); me.loop_triangles.foreach_get('vertices', t)
     p = np.empty(len(me.vertices) * 3, np.float32); me.vertices.foreach_get('co', p); p = p.reshape(-1, 3)[:, [0, 2, 1]] * (1, 1, -1); lo, hi = p.min(0), p.max(0); half = float((hi - lo).max() / 2); mid = (lo + hi) / 2
     q = np.zeros((len(p), 4), np.int16); q[:, :3] = np.round((p - mid) / half * 32767); big = len(p) > 65535
     at = dict(POSITION=acc(q, 'VEC3', 5122, 34962, True, min=q[:, :3].min(0).tolist(), max=q[:, :3].max(0).tolist()), COLOR_0=acc(col, 'VEC4', 5121, 34962, True)); ind = acc(t.astype(np.uint32 if big else np.uint16), 'SCALAR', 5125 if big else 5123, 34963)
-    GL['meshes'].append(dict(name=name, primitives=[dict(attributes=at, indices=ind)])); GL['nodes'].append(dict(name=name, mesh=len(GL['meshes']) - 1, translation=[float(x) for x in mid], scale=[half] * 3)); GL['scenes'][0]['nodes'].append(len(GL['nodes']) - 1); print('TRAFFIC', name, len(t) // 3, 'triangles', len(p), 'vertices', flush=True)
+    extra = {}
+    if joints is not None:
+        at |= dict(JOINTS_0=acc(joints, 'VEC4', 5121, 34962), WEIGHTS_0=acc(weights, 'VEC4', 5121, 34962, True)); k = [b[0] for b in BONES]; extra = dict(extras=dict(bones=[dict(name=n, parent=k.index(p) if p else -1, at=[q[0], q[2], -q[1]]) for n, p, q in BONES]))
+    GL['meshes'].append(dict(name=name, primitives=[dict(attributes=at, indices=ind)])); GL['nodes'].append(dict(name=name, mesh=len(GL['meshes']) - 1, translation=[float(x) for x in mid], scale=[half] * 3, **extra)); GL['scenes'][0]['nodes'].append(len(GL['nodes']) - 1); print('TRAFFIC', name, len(t) // 3, 'triangles', len(p), 'vertices', flush=True)
 
 if __name__ == '__main__':
-    if '--' in sys.argv: look(sys.argv[sys.argv.index('--') + 1])
+    if '--' in sys.argv and 'dog' in sys.argv: look_dog(sys.argv[-1])
+    elif '--' in sys.argv: look(sys.argv[sys.argv.index('--') + 1])
     else:
         for name, build in THINGS.items():
             sc = setup(); build(); street.camera(); sc.camera.location = (0, -12, 2.5); street.cycles(128); parts = group[name]
             bpy.ops.object.select_all(action='DESELECT')
             for o in parts: o.select_set(True)
             bpy.context.view_layer.objects.active = parts[0]; bpy.ops.object.join(); o = bpy.context.object; write(name, o, bake(o, sc))
+        setup(); write('dog', *dog())
         while len(blob) % 4: blob.append(0)
         GL['buffers'][0]['byteLength'] = len(blob); j = json.dumps(GL, separators=(',', ':')).encode(); j += b' ' * (-len(j) % 4)
         open(OUT, 'wb').write(struct.pack('<III', 0x46546C67, 2, 28 + len(j) + len(blob)) + struct.pack('<II', len(j), 0x4E4F534A) + j + struct.pack('<II', len(blob), 0x004E4942) + blob); print('TRAFFIC wrote', os.path.getsize(OUT) // 1024, 'KB')

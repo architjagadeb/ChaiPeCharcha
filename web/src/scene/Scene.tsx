@@ -8,6 +8,7 @@ import { fovFor, LAYOUTS, modeFor, type Mode } from '../config/layout'
 import { Character } from './Character'
 import { LOOKS, type Look, type SceneId } from '../config/scenes'
 import { Landscape } from './Landscape'
+import { Dog } from './Dog'
 import { Newspaper } from './Newspaper'
 import { ModelBoundary } from './ModelBoundary'
 import { SteamAmount } from './Steam'
@@ -137,11 +138,14 @@ interface Props {
   onSelect: (id: string | null) => void
   /** The newspaper on the table was tapped. */
   onPaper: () => void
+  /** How often the dog has been patted, and what to call when it is. */
+  pets: number
+  onPet: () => void
   onReady: () => void
   onContextLost: () => void
 }
 
-function World({ scene, onScene, activeId, focusedId, reducedMotion, videoOn, turn, onSelect, onPaper }: Omit<Props, 'onReady' | 'onContextLost'>) {
+function World({ scene, onScene, activeId, focusedId, reducedMotion, videoOn, turn, onSelect, onPaper, pets, onPet }: Omit<Props, 'onReady' | 'onContextLost'>) {
   const mode = useThree((s) => modeFor(s.size.width / s.size.height))
   const { look, loader } = useLook(scene, mode, reducedMotion, onScene)
   const [modelFailed, setModelFailed] = useState(false)
@@ -179,6 +183,9 @@ function World({ scene, onScene, activeId, focusedId, reducedMotion, videoOn, tu
           useModel={modiModel} onModelError={() => setModelFailed(true)}
           spec={specs[c.id]} onSpecError={() => ({ rahul: setRahulFailed, mamata: setMamataFailed, nirmala: setNirmalaFailed, gadkari: setGadkariFailed, ravi: setRaviFailed }[c.id] ?? setAkhileshFailed)(true)} />
       ))}
+      <ModelBoundary name="Dog" onError={() => {}}>
+        <Suspense fallback={null}><Dog mode={mode} still={reducedMotion} pets={pets} onPet={onPet} /></Suspense>
+      </ModelBoundary>
       <Newspaper mode={mode} onOpen={onPaper} />
       <DebugProbe mode={mode} />
     </SteamAmount>

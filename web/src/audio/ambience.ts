@@ -161,6 +161,32 @@ export function createAmbience() {
     return { beat }
   }
 
+  /** Two short barks: a falling growl through a mouth that opens and shuts. */
+  function bark() {
+    for (const [wait, hz] of [[0, 430], [0.27, 390]]) {
+      const at = ctx.currentTime + 0.02 + wait, length = 0.15
+      const throat = new OscillatorNode(ctx, { type: 'sawtooth', frequency: hz })
+      throat.frequency.setValueAtTime(hz * 0.75, at)
+      throat.frequency.linearRampToValueAtTime(hz * 1.25, at + 0.03)
+      throat.frequency.exponentialRampToValueAtTime(hz * 0.5, at + length)
+      const breath = new AudioBufferSourceNode(ctx, { buffer: noise })
+      const mouth = new BiquadFilterNode(ctx, { type: 'bandpass', frequency: 700, Q: 1.3 })
+      mouth.frequency.setValueAtTime(600, at)
+      mouth.frequency.linearRampToValueAtTime(1500, at + 0.04)
+      mouth.frequency.exponentialRampToValueAtTime(500, at + length)
+      const gain = new GainNode(ctx, { gain: 0 })
+      gain.gain.setValueAtTime(0, at)
+      gain.gain.linearRampToValueAtTime(0.34, at + 0.012)
+      gain.gain.exponentialRampToValueAtTime(0.001, at + length)
+      throat.connect(mouth)
+      breath.connect(new GainNode(ctx, { gain: 0.35 })).connect(mouth)
+      mouth.connect(gain).connect(new StereoPannerNode(ctx, { pan: -0.3 })).connect(master)
+      throat.start(at)
+      throat.stop(at + length)
+      breath.start(at, Math.random() * 5, length)
+    }
+  }
+
   let scene: SceneId = 'night'
   let on = false
   let music = false
@@ -195,7 +221,7 @@ export function createAmbience() {
       if (on) wake()
       else window.setTimeout(() => { if (!on) wake() }, 1500) // once it has faded out
     },
-    pass,
+    pass, bark,
     /** For checks: the context and the last node before the speakers. */
     ctx, output: limiter,
     close() {
