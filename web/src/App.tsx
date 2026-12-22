@@ -145,7 +145,6 @@ export default function App() {
         {ready && (
           <>
             <Status />
-            <p className="parody">Parody · jokes, not real quotes</p>
             <SceneSwitch scene={scene} loading={scene !== shown} onChange={setScene}>
               <SoundButton scene={shown} music={videoOn} />
             </SceneSwitch>

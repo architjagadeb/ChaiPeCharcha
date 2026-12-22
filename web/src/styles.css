@@ -10,10 +10,9 @@ button { font: inherit; color: #1b1206; background: #ffd166; border: 0; border-r
 .status p { display: flex; align-items: center; gap: 6px; margin-left: 10px; padding-left: 10px; border-left: 1px solid #ffffff59; color: #ffffffc7; }
 .status i { width: 7px; height: 7px; border-radius: 50%; background: #55d66b; }
 .status b { font-weight: 500; color: #fff; }
-.parody { position: absolute; pointer-events: none; right: 20px; top: calc(16px + env(safe-area-inset-top)); font-size: 12px; line-height: 20px; color: #ffffffd9; text-shadow: 0 1px 3px #000c, 0 0 10px #0008; }
 
 /* Late night, rainy evening or winter morning */
-.scenes { position: absolute; right: 16px; top: calc(42px + env(safe-area-inset-top)); display: flex; padding: 0 2px; border: 1px solid #ffffff4d; border-radius: 22px; background: linear-gradient(#ffffff24, #ffffff0f), #120d0a73; -webkit-backdrop-filter: blur(10px) saturate(1.3); backdrop-filter: blur(10px) saturate(1.3); box-shadow: inset 0 1px 0 #ffffff40, 0 4px 14px #0005; }
+.scenes { position: absolute; right: 16px; top: calc(14px + env(safe-area-inset-top)); display: flex; padding: 0 2px; border: 1px solid #ffffff4d; border-radius: 22px; background: linear-gradient(#ffffff24, #ffffff0f), #120d0a73; -webkit-backdrop-filter: blur(10px) saturate(1.3); backdrop-filter: blur(10px) saturate(1.3); box-shadow: inset 0 1px 0 #ffffff40, 0 4px 14px #0005; }
 .scenes > div { display: flex; }
 .scenes .sound { margin-left: 5px; }
 .scenes .sound::before { content: ""; position: absolute; top: 11px; bottom: 11px; margin-left: -7px; border-left: 1px solid #ffffff4d; }
@@ -27,8 +26,8 @@ button { font: inherit; color: #1b1206; background: #ffd166; border: 0; border-r
 .scene-fade { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
 
 /* White text needs a backing against the pale morning sky */
-main[data-scene="winter"] .status::before, main[data-scene="winter"] .parody::before { content: ""; position: absolute; z-index: -1; inset: -3px -9px; border-radius: 13px; background: #1c2631a6; }
-main[data-scene="winter"] :is(.status, .parody) { z-index: 0; }
+main[data-scene="winter"] .status::before { content: ""; position: absolute; z-index: -1; inset: -3px -9px; border-radius: 13px; background: #1c2631a6; }
+main[data-scene="winter"] .status { z-index: 0; }
 main[data-scene="winter"] .status i { box-shadow: 0 0 0 1.5px #0006; }
 
 /* The shared display: a small frosted-glass player that also shows what people say. */
@@ -70,18 +69,13 @@ main[data-scene="winter"] .status i { box-shadow: 0 0 0 1.5px #0006; }
   .tv { right: auto; left: calc(50% - 100px); bottom: calc(120px + env(safe-area-inset-bottom)); width: 200px; }
   .scenes { right: 12px; top: calc(8px + env(safe-area-inset-top)); }
   .status { left: 14px; top: calc(10px + env(safe-area-inset-top)); }
-  .parody { left: 14px; right: auto; top: calc(31px + env(safe-area-inset-top)); font-size: 11px; }
 }
-/* No room for the switch beside the label */
-@media (orientation: portrait) and (max-width: 440px) { .scenes { top: calc(56px + env(safe-area-inset-top)); } }
-/* The view slides up for the video here, which brings the stall's sign behind the label */
-@media (orientation: portrait) and (max-height: 760px) {
-  main:has(.tv[data-on="true"]) .parody { left: 8px; padding: 0 6px; border-radius: 6px; background: #0e1430d9; }
-}
+/* No room for the switch beside the time */
+@media (orientation: portrait) and (max-width: 440px) { .scenes { top: calc(38px + env(safe-area-inset-top)); } }
 @media (orientation: landscape) and (max-height: 500px) {
   .tv { width: 200px; bottom: calc(8px + env(safe-area-inset-bottom)); right: calc(8px + env(safe-area-inset-right)); }
-  .scenes { top: calc(32px + env(safe-area-inset-top)); }
-  .status, .parody { top: calc(8px + env(safe-area-inset-top)); }
+  .scenes { top: calc(8px + env(safe-area-inset-top)); }
+  .status { top: calc(8px + env(safe-area-inset-top)); }
   .dock { bottom: calc(10px + env(safe-area-inset-bottom)); width: 350px; }
   .radio { height: 54px; }
   .radio-disc { flex-basis: 40px; height: 40px; }
