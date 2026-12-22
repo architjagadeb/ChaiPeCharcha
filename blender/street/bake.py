@@ -27,6 +27,10 @@ def seen(o):
     ok = np.zeros(n, bool)
     for k in CAMS: ok |= ((np.array(k) - c) * no).sum(1) > 0
     return ok & (np.abs(c[:, 0]) < (c[:, 1] + 6.7) * .9 + 2.5)
+def may_show(o):
+    """Faces of the parts that move, which can turn into view, unless they point well away."""
+    me = o.data; j, w = (np.array([d.color[:] for d in me.attributes[k].data]) for k in ('joints', 'weights')); mv = ((j > 0) & ((j.astype(int) - 1) % 6 > 0) & (w > .3)).any(1)
+    return np.array([mv[p.vertices[0]] and any((k - p.center).normalized().dot(p.normal) > -.4 for k in CAMS[:1]) for p in me.polygons])
 def uncovered(o, ok):
     """Of those faces, the ones not hidden behind the rest of the object. Large ones stay: they may show through gaps."""
     from mathutils.bvhtree import BVHTree
@@ -55,7 +59,8 @@ def plan_uv(o):
 if not STALL and not TREES: plan_uv(obs['ground']); vis['ground'] = seen(obs['ground'])
 for name, (w, h) in ({k: v for k, v in SIZES.items() if not TREES or (PEOPLE and k == 'people')}).items():
     o = obs[name]; bpy.ops.object.select_all(action='DESELECT'); o.select_set(True); bpy.context.view_layer.objects.active = o; me = o.data
-    me.uv_layers.new(name='bake'); me.uv_layers.active = me.uv_layers['bake']; ok = vis[name] = uncovered(o, seen(o)) if name in ('stall', 'people') else seen(o)
+    me.uv_layers.new(name='bake'); me.uv_layers.active = me.uv_layers['bake']; ok = vis[name] = uncovered(o, seen(o)) if name == 'stall' else seen(o)   # moving arms uncover what is behind them
+    if name == 'people': ok |= may_show(o)
     me.uv_layers['bake'].uv.foreach_set('vector', np.full(len(me.loops) * 2, -2., np.float32))
     if name == 'ground': me.uv_layers.remove(me.uv_layers['bake']); plan_uv(o); me.uv_layers.active = me.uv_layers['bake']
     else:
@@ -67,6 +72,12 @@ for name, (w, h) in ({k: v for k, v in SIZES.items() if not TREES or (PEOPLE and
     for mt in {s.material for s in o.material_slots}:
         nd = mt.node_tree.nodes; t = nd.get('BAKE') or nd.new('ShaderNodeTexImage'); t.name = 'BAKE'; t.image = img; nd.active = t
     bpy.ops.object.bake(type='COMBINED'); log(name, 'baked')
+    if name == 'people':   # parts buried in a sleeve or a grip bake black, but can show when an arm moves: give them a dim version of their own colour
+        get = lambda im: (lambda a: (im.pixels.foreach_get(a), a.reshape(-1, 4))[1])(np.empty(w // k * (h // k) * 4, np.float32)); lit = get(img)
+        plain = bpy.data.images.new('plain', w // k, h // k, float_buffer=True)
+        for mt in {s.material for s in o.material_slots}: mt.node_tree.nodes['BAKE'].image = plain
+        sc.cycles.samples = 4; bpy.ops.object.bake(type='DIFFUSE', pass_filter={'COLOR'}); sc.cycles.samples = SAMPLES
+        lit[:, :3] += np.clip(1 - lit[:, :3].max(1, keepdims=True) / .003, 0, 1) * get(plain)[:, :3] * .1; img.pixels.foreach_set(lit.ravel()); img.update()
     f = f'{OUT}/{name}_{STALL}' if STALL else f'{OUT}/{name}'; save(img, f + '.webp'); save(img, f + '_s.webp', True); bpy.data.images.remove(img)
 # Leaves, bark, wires and the scooter keep their light per vertex
 def vertex_bake(o):
@@ -92,8 +103,8 @@ def acc(a, kind, ct, target, norm=False, **kw):
     while len(blob) % 4: blob.append(0)
     G['bufferViews'].append(dict(buffer=0, byteOffset=len(blob), byteLength=a.nbytes, target=target, **({'byteStride': a.strides[0]} if target == 34962 else {}))); blob.extend(a.tobytes())
     G['accessors'].append(dict(bufferView=len(G['bufferViews']) - 1, componentType=ct, count=len(a), type=kind, normalized=norm, **kw)); return len(G['accessors']) - 1
-def node(name, attrs, mid, half, **prim):
-    G['meshes'].append(dict(name=name, primitives=[dict(attributes=attrs, **prim)])); G['nodes'].append(dict(name=name, mesh=len(G['meshes']) - 1, translation=[float(x) for x in mid], scale=[float(half)] * 3)); G['scenes'][0]['nodes'].append(len(G['nodes']) - 1)
+def node(name, attrs, mid, half, extras=None, **prim):
+    G['meshes'].append(dict(name=name, primitives=[dict(attributes=attrs, **prim)])); G['nodes'].append(dict(name=name, mesh=len(G['meshes']) - 1, translation=[float(x) for x in mid], scale=[float(half)] * 3, **({'extras': extras} if extras else {}))); G['scenes'][0]['nodes'].append(len(G['nodes']) - 1)
 def quantise(P_):
     lo = P_.min(0); half = max((P_.max(0) - lo).max() / 2, 1e-6); mid = (P_.max(0) + lo) / 2; q = np.zeros((len(P_), 4), np.int16); q[:, :3] = np.round((P_ - mid) / half * 32767)
     return acc(q, 'VEC3', 5122, 34962, True, min=q[:, :3].min(0).tolist(), max=q[:, :3].max(0).tolist()), mid, half
@@ -105,7 +116,7 @@ if TREES:   # keep the parts that were not baked again
         while len(blob) % 4: blob.append(0)
         v['byteOffset'] = len(blob); blob.extend(raw); G['bufferViews'].append(v); a['bufferView'] = len(G['bufferViews']) - 1; G['accessors'].append(a); return len(G['accessors']) - 1
     for nd in J['nodes']:
-        if nd['name'] in KEPT: p = J['meshes'][nd['mesh']]['primitives'][0]; node(nd['name'], {k: keep(v) for k, v in p['attributes'].items()}, nd['translation'], nd['scale'][0], indices=keep(p['indices']))
+        if nd['name'] in KEPT: p = J['meshes'][nd['mesh']]['primitives'][0]; node(nd['name'], {k: keep(v) for k, v in p['attributes'].items()}, nd['translation'], nd['scale'][0], nd.get('extras'), indices=keep(p['indices']))
 for name, o in obs.items():
     if TREES and name in KEPT: continue
     me = o.data; me.calc_loop_triangles(); T = len(me.loop_triangles); tv = np.empty(T * 3, np.int32); tl = tv.copy(); tp = np.empty(T, np.int32)
@@ -118,7 +129,12 @@ for name, o in obs.items():
     if uv is not None: at_['TEXCOORD_0'] = acc(uq[:, 1:].astype(np.uint16), 'VEC2', 5123, 34962, True)
     else: at_['COLOR_0'] = acc(colours[name][uq[:, 0]], 'VEC4', 5121, 34962, True)
     big = len(uq) > 65535; ind = acc(ix.ravel().astype(np.uint32 if big else np.uint16), 'SCALAR', 5125 if big else 5123, 34963)
-    node(name, at_, mid, half, indices=ind)
+    extras = None
+    if name == 'people':
+        j, w = (np.array([d.color[:] for d in me.attributes[k].data])[uq[:, 0]] for k in ('joints', 'weights')); w = np.round(w / w.sum(1, keepdims=True) * 255); w[np.arange(len(w)), w.argmax(1)] += 255 - w.sum(1)
+        at_['JOINTS_0'] = acc(np.round(j).astype(np.uint8), 'VEC4', 5121, 34962); at_['WEIGHTS_0'] = acc(w.astype(np.uint8), 'VEC4', 5121, 34962, True)
+        flip = lambda p: [round(p[0], 4), round(p[2], 4), round(-p[1], 4)]; extras = dict(rig=[dict(name=r['name'], at=flip(r['at']), yaw=round(r['yaw'], 4), hip=flip(r['hip']), neck=flip(r['neck']), arms=[[flip(p) for p in a] for a in r['arms']]) for r in street.people.RIG])
+    node(name, at_, mid, half, extras, indices=ind)
     log(name, len(ix.ravel()) // 3, 'triangles', len(uq), 'vertices')
 if not STALL:
     # Leaves are one shape drawn many times: a centre, a turn, a size (in the colour's fourth byte) and a colour each

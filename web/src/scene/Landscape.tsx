@@ -6,6 +6,7 @@ import type { Vec3 } from '../config/characters'
 import type { Mode } from '../config/layout'
 import { Halo, type HaloProps } from './Halo'
 import { ModelBoundary } from './ModelBoundary'
+import { jointed, StreetPeople } from './StreetPeople'
 import { addTube, Leaves, Moths, Scooter, Tube } from './StreetLife'
 
 /*
@@ -55,13 +56,15 @@ function Street({ mode, still }: { mode: Mode; still: boolean }) {
     // These two are drawn by their own components
     const leaves = scene.getObjectByName('leaves') as Points
     const scooter = scene.getObjectByName('scooter') as Mesh
-    leaves.visible = false
-    return { leaves, scooter, tube }
+    const people = scene.getObjectByName('people') as Mesh
+    leaves.visible = people.visible = false
+    return { leaves, scooter, tube, people: jointed(people, people.material as MeshBasicMaterial) }
   }, [scene, maps, anisotropy])
 
   return (
     <>
       <primitive object={scene} />
+      <StreetPeople rig={parts.people} still={still} />
       <Leaves points={parts.leaves} still={still} />
       <Tube tube={parts.tube} still={still} />
       <Scooter model={parts.scooter} still={still} />

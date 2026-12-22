@@ -273,11 +273,12 @@ def stall_proxy():
         o = box('proxy', m.concrete(.1), c, s); o.visible_camera = False
 
 def build(proxy=True):
+    global people; import people
     bpy.ops.wm.read_factory_settings(use_empty=True); m._cache.clear(); group.clear()
     for i, s in enumerate(SHOPS): shop(i, *s)
     far_blocks(); ground(); poles(); rickshaw((4.55, 3.55, 0), -.16); bicycle((-4.55, 10.35, .11), .12, -.2); cart((-5.45, 5.25, .02), .06); clutter()
     for k, t in enumerate(TREES): tree(k, *t)
-    import people; people.build()
+    people.build()
     lights(); proxy and stall_proxy()
 def camera(phone=False):
     sc = bpy.context.scene; c = bpy.data.cameras.new('cam'); o = bpy.data.objects.new('cam', c); sc.collection.objects.link(o); sc.camera = o; c.sensor_fit = 'VERTICAL'
