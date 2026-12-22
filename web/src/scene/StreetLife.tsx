@@ -1,5 +1,5 @@
 import { useFrame } from '@react-three/fiber'
-import { useMemo, useRef } from 'react'
+import { useLayoutEffect, useMemo, useRef } from 'react'
 import {
   BufferAttribute, BufferGeometry, Color, DoubleSide, InstancedBufferAttribute, InstancedBufferGeometry, ShaderMaterial,
   type Group, type InterleavedBufferAttribute, type Mesh, type MeshBasicMaterial, type Object3D, type Points,
@@ -10,14 +10,14 @@ import { Halo } from './Halo'
 /* The parts of the street that move. Everything here holds still when the visitor prefers reduced motion. */
 
 const LEAF_VERTEX = `
-attribute vec3 centre; attribute vec4 turn; attribute vec4 tint; uniform float time; varying vec3 vColor;
+attribute vec3 centre; attribute vec4 turn; attribute vec4 tint; uniform float time; uniform float wind; varying vec3 vColor;
 vec3 rotate(vec4 q, vec3 v) { return v + 2.0 * cross(q.xyz, cross(q.xyz, v) + q.w * v); }
 void main() {
   vec4 at = modelMatrix * vec4(centre, 1.0);
   float seed = fract(sin(dot(centre.xy, vec2(127.1, 311.7))) * 437.5);
   // Slow gusts cross the street from left to right; leaves higher up move more
   float gust = 0.35 + 0.65 * smoothstep(-0.2, 1.0, sin(time * 0.42 - at.x * 0.22) + 0.45 * sin(time * 0.97 - at.x * 0.5 + at.z));
-  float reach = gust * smoothstep(1.2, 5.0, at.y);
+  float reach = wind * gust * smoothstep(1.2, 5.0, at.y);
   at.x += reach * (0.06 * sin(time * 1.25 + at.y * 1.1 + at.z) + 0.018 * sin(time * 3.7 + seed * 6.3));
   at.y += reach * 0.02 * sin(time * 2.6 + seed * 6.3);
   float a = reach * 0.45 * sin(time * (3.0 + 2.5 * seed) + seed * 40.0);
@@ -29,8 +29,8 @@ void main() {
 const LEAF_FRAGMENT = 'varying vec3 vColor; void main() { gl_FragColor = vec4(vColor, 1.0); }'
 
 /** One leaf shape drawn at every point stored in the street file. */
-export function Leaves({ points, still }: { points: Points; still: boolean }) {
-  const { geometry, material } = useMemo(() => {
+export function Leaves({ points, tint, wind, still }: { points: Points; tint?: Uint8Array; wind: number; still: boolean }) {
+  const { geometry, material, own } = useMemo(() => {
     const geometry = new InstancedBufferGeometry()
     geometry.setAttribute('position', new BufferAttribute(new Float32Array([-1.15, 0, 0, 0, -0.5, 0.12, 1.25, 0, -0.1, 0, 0.5, 0.12]), 3))
     geometry.setIndex([0, 1, 2, 0, 2, 3])
@@ -44,9 +44,17 @@ export function Leaves({ points, still }: { points: Points; still: boolean }) {
     copy('_turn', 'turn', 4)
     copy('color', 'tint', 4)
     geometry.instanceCount = points.geometry.getAttribute('position').count
-    const material = new ShaderMaterial({ vertexShader: LEAF_VERTEX, fragmentShader: LEAF_FRAGMENT, side: DoubleSide, uniforms: { time: { value: 0 } } })
-    return { geometry, material }
+    const material = new ShaderMaterial({ vertexShader: LEAF_VERTEX, fragmentShader: LEAF_FRAGMENT, side: DoubleSide, uniforms: { time: { value: 0 }, wind: { value: 1 } } })
+    return { geometry, material, own: (geometry.getAttribute('tint').array as Float32Array).slice() }
   }, [points])
+  useLayoutEffect(() => { material.uniforms.wind.value = wind }, [material, wind])
+  // `tint` holds three bytes a leaf; the fourth number is its size and stays
+  useLayoutEffect(() => {
+    const shown = geometry.getAttribute('tint') as InstancedBufferAttribute
+    shown.array.set(own)
+    if (tint) for (let i = 0; i < shown.count; i++) shown.setXYZ(i, tint[i * 3] / 255, tint[i * 3 + 1] / 255, tint[i * 3 + 2] / 255)
+    shown.needsUpdate = true
+  }, [geometry, own, tint])
   useFrame(({ clock }) => { if (!still) material.uniforms.time.value = clock.elapsedTime })
   return <mesh geometry={geometry} material={material} position={points.position} scale={points.scale} frustumCulled={false} raycast={() => null} />
 }

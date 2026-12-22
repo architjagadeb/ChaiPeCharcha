@@ -2,6 +2,8 @@
 import bpy, os
 HERE = os.path.dirname(os.path.abspath(__file__))
 _cache = {}
+WET = False   # set by street.build: rain on everything outdoors
+INDOOR = ('skin', 'hair', 'check', 'glow', 'curtain', 'glass', 'clear')
 
 class N:
     """Small helper to wire shader nodes."""
@@ -39,7 +41,15 @@ class N:
     def bump(s, h, strength=.3, dist=.02):
         n = s.new('ShaderNodeBump'); n.inputs['Strength'].default_value = strength; n.inputs['Distance'].default_value = dist
         s.set(n.inputs['Height'], h); s.t.links.new(n.outputs[0], s.b.inputs['Normal'])
+    def wet(s, color, rough):
+        """Darker and shinier where rain reaches, most of all on top. The shops and the stall's inside stay dry."""
+        p = s.new('ShaderNodeSeparateXYZ'); s.set(p.inputs[0], s.pos); g = s.new('ShaderNodeNewGeometry'); q = s.new('ShaderNodeSeparateXYZ'); s.set(q.inputs[0], g.outputs['Normal'])
+        stall = s.math('MULTIPLY', s.math('MULTIPLY', s.ramp(s.math('ABSOLUTE', p.outputs[0]), 2.1, 1.7), s.ramp(p.outputs[1], .9, 1.3)), s.math('MULTIPLY', s.ramp(p.outputs[1], 2.7, 2.5), s.ramp(p.outputs[2], 3.0, 2.9)))
+        out = s.math('MULTIPLY', s.math('SUBTRACT', 1, stall), s.ramp(p.outputs[1], 10.95, 10.6)); top = s.ramp(q.outputs[2], -.1, .7, .55, 1)
+        w = s.math('MULTIPLY', s.math('MULTIPLY', out, top), s.noise(1.7, (1, 1, .4), lo=.2, hi=.6))
+        return s.mix(s.math('MULTIPLY', w, .5), color, (0, 0, 0)), s.math('MULTIPLY', rough, s.math('SUBTRACT', 1, s.math('MULTIPLY', w, .68)))
     def done(s, color, rough=.8, metal=0.):
+        if WET and not s.m.name.split('.')[0] in INDOOR + ('asphalt', 'dirt'): color, rough = s.wet(color, rough)
         s.set(s.b.inputs['Base Color'], color); s.set(s.b.inputs['Roughness'], rough); s.set(s.b.inputs['Metallic'], metal); return s.m
 
 def cached(f):
@@ -99,10 +109,11 @@ def asphalt():
     v = n.new('ShaderNodeTexVoronoi', feature='DISTANCE_TO_EDGE'); w = n.new('ShaderNodeVectorMath', operation='ADD'); nn = n.new('ShaderNodeTexNoise'); nn.inputs['Scale'].default_value = 2.5
     n.set(nn.inputs[0], n.pos); n.set(w.inputs[0], n.pos); n.set(w.inputs[1], nn.outputs[1]); n.set(v.inputs['Vector'], w.outputs[0]); v.inputs['Scale'].default_value = .55
     crack = n.math('MULTIPLY', n.ramp(v.outputs[0], .012, .003), n.noise(.6, lo=.48, hi=.56)); col = n.mix(crack, col, (.008, .008, .008))
-    wet = n.noise(.55, (.55, 1.6, 1), detail=5, lo=.56, hi=.64)
+    wet = n.noise(.55, (.55, 1.6, 1), detail=5, lo=.47, hi=.53) if WET else n.noise(.55, (.55, 1.6, 1), detail=5, lo=.56, hi=.64)
     col = n.mix(n.math('MULTIPLY', wet, .55), col, (.012, .012, .014))
     n.bump(n.math('MULTIPLY', n.math('SUBTRACT', grit, n.math('MULTIPLY', crack, 3)), n.math('SUBTRACT', 1, wet)), .5, .008)
-    return n.done(col, n.ramp(wet, 0, 1, .82, .07))
+    if WET: col = n.mix(.45, col, (.006, .006, .008))
+    return n.done(col, n.ramp(wet, 0, 1, .3, .025) if WET else n.ramp(wet, 0, 1, .82, .07))
 
 @cached
 def dirt():
@@ -117,6 +128,9 @@ def dirt():
     stone = n.math('MULTIPLY', n.ramp(peb.outputs[0], .2, .12), n.noise(2.4, lo=.55, hi=.62)); stone = n.math('MULTIPLY', stone, cover)
     col = n.mix(cover, pave, earth); col = n.mix(stone, col, (.2, .18, .155))
     h = n.math('ADD', n.math('MULTIPLY', grit, .3), n.math('ADD', stone, n.math('MULTIPLY', n.math('SUBTRACT', 1, br.outputs[1]), .6)))
+    if WET:   # puddles gather in broad hollows; the rest is soaked
+        pool = n.noise(.5, (.7, 1.3, 1), detail=4, rough=.55, lo=.515, hi=.545); n.bump(n.math('MULTIPLY', h, n.math('SUBTRACT', 1, pool)), .5, .012)
+        col = n.mix(.62, col, (.012, .014, .018)); damp = n.noise(1.3, detail=6, lo=.35, hi=.65); return n.done(n.mix(n.math('MULTIPLY', pool, .75), col, (.012, .013, .015)), n.math('MULTIPLY', n.ramp(damp, 0, 1, .34, .17), n.math('SUBTRACT', 1, n.math('MULTIPLY', pool, .92))))
     n.bump(h, .6, .015); return n.done(col, .9)
 
 @cached

@@ -1,7 +1,9 @@
 import { lazy, Suspense, useCallback, useEffect, useState } from 'react'
 import { CHARACTERS } from './config/characters'
+import { savedScene, saveScene, type SceneId } from './config/scenes'
 import { ErrorBoundary, Failure } from './ui/ErrorBoundary'
 import { Radio } from './ui/Radio'
+import { SceneSwitch } from './ui/SceneSwitch'
 import { Status } from './ui/Status'
 
 // Three.js is split out so the loading screen paints first.
@@ -40,6 +42,10 @@ export default function App() {
   const [speech, setSpeech] = useState<{ id: string; turn: number } | null>(null)
   const [focusedId, setFocusedId] = useState<string | null>(null)
   const [videoOn, setVideoOn] = useState(false)
+  // The scene asked for, and the one on show: a new one takes a moment to load.
+  const [scene, setScene] = useState<SceneId>(savedScene)
+  const [shown, setShown] = useState(scene)
+  const onScene = useCallback((id: SceneId) => { setScene(id); setShown(id); saveScene(id) }, [])
   const reducedMotion = useReducedMotion()
 
   const select = useCallback((id: string | null) => {
@@ -67,7 +73,7 @@ export default function App() {
       <h1 className="sr-only">Chai Pe Charcha, a parody chai tapri</h1>
       <ErrorBoundary>
         <Suspense fallback={null}>
-          <Scene activeId={speech?.id ?? null} focusedId={focusedId} reducedMotion={reducedMotion}
+          <Scene scene={scene} onScene={onScene} activeId={speech?.id ?? null} focusedId={focusedId} reducedMotion={reducedMotion}
             turn={speech?.turn ?? 0} videoOn={videoOn} onSelect={select} onReady={onReady} onContextLost={onLost} />
         </Suspense>
 
@@ -77,6 +83,7 @@ export default function App() {
           <>
             <Status />
             <p className="parody">Parody · placeholder lines, not real quotes</p>
+            <SceneSwitch scene={scene} loading={scene !== shown} onChange={setScene} />
             <nav aria-label="People at the tapri">
               {CHARACTERS.map((c) => (
                 <button key={c.id} type="button" onClick={() => select(c.id)}

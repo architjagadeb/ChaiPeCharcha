@@ -2,7 +2,7 @@
 Preview: blender -b --factory-startup -P stall.py -- out.png [portrait]"""
 import bpy, math, sys, os
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from geo import *; import mats as m; from mats import N, cached, dark; from street import point
+from geo import *; import mats as m; from mats import N, cached, dark; import street; from street import point
 S = 'stall'
 L = {
     'desktop': dict(w=1.9, y=1.0, wall=2.2, post=1.85, board=(0, 0, 2048, 463, 2.3, .52, 2.62), menu=(0, 872, 1560, 300, .3), roof=3.12, seller=(1.5, .15), table=(-.95, 1.), bulb=(.62, 2.25),
@@ -179,7 +179,33 @@ def build(name):
     for a in range(3): q = a * 2.094 + .5; box(S, D, (.13 * math.cos(q), ty + .13 * math.sin(q), .025), (.27, .05, .05), .01, (0, 0, q))
     tumbler((-.1 * k, ty - .05, .45)); kulhad((.12 * k, ty + .04, .45))
     if not phone: lamp()
+    if street.MODE == 'rain': tarp(phone, rz, ry - .56)
+
+# Rain only: a sheet over each bench, open down the middle. Edges match TARP in web/src/config/scenes.ts.
+TARP = {False: dict(inner=.6, outer=2.8, front=-1.9, high=3.14, low=2.8), True: dict(inner=.34, outer=1.42, front=-1.9, high=3.98, low=3.72)}
+@cached
+def plastic():
+    """Blue tarpaulin: woven, creased where it was folded, and letting a little light through."""
+    n = N('plastic'); fade = n.noise(1.3, detail=8); col = n.mix(fade, (.016, .1, .32), (.03, .17, .42)); col = n.mix(n.math('MULTIPLY', n.noise(4, detail=12, lo=.55, hi=.75), .5), col, (.07, .075, .07))
+    p = n.new('ShaderNodeSeparateXYZ'); n.set(p.inputs[0], n.pos); fold = 0
+    for k in (0, 1): s = n.math('ABSOLUTE', n.math('SUBTRACT', n.math('FRACT', n.math('DIVIDE', p.outputs[k], .52)), .5)); fold = n.math('MAXIMUM', fold, n.ramp(s, .03, 0))
+    n.bump(n.math('ADD', n.math('MULTIPLY', fold, .8), n.noise(7, detail=6)), .45, .012); m_ = n.done(n.mix(n.math('MULTIPLY', fold, .25), col, (.2, .32, .5)), .34)
+    t = n.new('ShaderNodeBsdfTranslucent'); n.set(t.inputs[0], (.05, .24, .6)); x = n.new('ShaderNodeMixShader'); x.inputs[0].default_value = .38; n.t.links.new(n.b.outputs[0], x.inputs[1]); n.t.links.new(t.outputs[0], x.inputs[2]); n.t.links.new(x.outputs[0], n.out.inputs[0]); return m_
+def tarp(phone, rz, back):
+    T = 'tarp'; t = TARP[phone]; inn, out, y1, hi, lo = (t[k] for k in ('inner', 'outer', 'front', 'high', 'low')); B = m.wood((.3, .2, .08)); rope = m.gloss((.55, .5, .4), .8); r0 = rz - .03; r1 = r0 - .07; pole = out + .05; bar = hi + .06
+    for s in (-1, 1):
+        def at(u, v):   # u: inner to outer edge, v: stall to front. It sags between its corners and pulls tight at them
+            x = inn + (out - inn) * u; y = back + (y1 - back) * v; edge = 4 * u * (1 - u); far = 4 * v * (1 - v); z = (r0 + (r1 - r0) * u) * (1 - v) + (hi + (lo - hi) * u) * v
+            return (s * (x - .07 * far * (u - .5) * 2), y + .06 * edge * (1 if v > .5 else 0) * (2 * v - 1), z - .09 * edge * far - .035 * (edge + far) * .5 + .012 * math.sin(u * 23 + v * 5 + s) * far + .01 * math.sin(v * 31 + u * 7) * edge)
+        grid(T, plastic(), at, 40, 48).data.flip_normals();   # we see it from below
+        hem = [at(0, k / 30) for k in range(31)] + [at(k / 24, 1) for k in range(1, 25)] + [at(1, 1 - k / 30) for k in range(1, 31)]; tube(T, m.gloss((.012, .06, .2), .4), hem, .011, 5)
+        cyl(T, B, (s * pole, y1 - .03, 0), (s * pole, y1 - .03, bar + .12), .034, .028, 10)
+        for z in [.45 + .5 * k for k in range(int((bar - .3) / .5))]: torus(T, B, (s * pole, y1 - .03, z), .031, .007, (0, 0, 1), n=14, k=6)
+        for u, end in ((1, (s * pole, y1 - .03, lo + .05)), (0, (s * (inn - .02), y1 - .03, bar - .02)), (.5, (s * (inn + out) / 2, y1 - .03, bar - .02))): a = V(at(u, 1)); tube(T, rope, [tuple(a), tuple(a.lerp(V(end), .5)), end], .006, 5); torus(T, rope, tuple(V(at(u, .985))), .02, .005, (0, 0, 1), n=12, k=5)
+        for z in (lo + .05, bar): torus(T, rope, (s * pole, y1 - .03, z), .036, .011, (0, 0, 1), n=14, k=6)
+        for u in (0, .5, 1): a = V(at(u, 0)); tube(T, rope, [tuple(a), (a.x, a.y + .1, rz - .02)], .006, 5)
+    cyl(T, B, (-pole - .15, y1 - .03, bar), (pole + .15, y1 - .03, bar), .026, .022, 10)
 
 if __name__ == '__main__':
-    import street; a = sys.argv[sys.argv.index('--') + 1:]; name = 'portrait' if 'portrait' in a else 'desktop'; street.build(proxy=False); build(name); street.camera(name == 'portrait'); street.cycles(32); sc = bpy.context.scene
+    a = sys.argv[sys.argv.index('--') + 1:]; name = 'portrait' if 'portrait' in a else 'desktop'; street.MODE = 'rain' if 'rain' in a else 'night'; street.build(proxy=False); build(name); street.camera(name == 'portrait'); street.cycles(32); sc = bpy.context.scene
     sc.render.resolution_x, sc.render.resolution_y = (560, 1210) if name == 'portrait' else (1280, 800); sc.view_settings.view_transform = 'AgX'; sc.view_settings.exposure = .6; sc.render.filepath = a[0]; bpy.ops.render.render(write_still=True)

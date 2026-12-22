@@ -1,33 +1,31 @@
-import { useFrame, useLoader, useThree } from '@react-three/fiber'
-import { Suspense, useMemo, useRef, useState } from 'react'
-import { DoubleSide, SRGBColorSpace, TextureLoader, type Mesh, type PointLight } from 'three'
+import { useFrame, useLoader } from '@react-three/fiber'
+import { Suspense, useEffect, useMemo, useRef, useState } from 'react'
+import { DoubleSide, type Mesh, type PointLight } from 'three'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import type { Vec3 } from '../config/characters'
 import { LAYOUTS, type Mode } from '../config/layout'
+import type { Look } from '../config/scenes'
 import { Kettle } from './Character'
 import { Halo } from './Halo'
 import { ModelBoundary } from './ModelBoundary'
 import { PlainStall, type Specs } from './PlainStall'
 import { Steam } from './Steam'
+import { streetUrl, useStallMap, useTarp } from './streetFiles'
 
 /*
  * The stall, benches and table are modelled and lit in Blender (blender/street/stall.py), one version per
  * layout, with their light baked in like the street's. To change them, edit stall.py and run
  * bake.py -- --stall desktop (and portrait). The lights below are only for the characters.
  */
-function BakedStall({ mode }: { mode: Mode }) {
-  const small = useThree((s) => Math.min(s.size.width, s.size.height)) < 600
-  const suffix = useMemo(() => (small ? '_s' : ''), []) // eslint-disable-line react-hooks/exhaustive-deps
-  const file = `${import.meta.env.BASE_URL}street/stall_${mode}`
-  const { scene } = useLoader(GLTFLoader, `${file}.glb`)
-  const map = useLoader(TextureLoader, `${file}${suffix}.webp`)
-  const anisotropy = useThree((s) => Math.min(8, s.gl.capabilities.getMaxAnisotropy()))
+function BakedStall({ mode, look }: { mode: Mode; look: Look }) {
+  const { scene } = useLoader(GLTFLoader, streetUrl(`stall_${mode}.glb`))
+  const map = useStallMap(mode, look)
+  useEffect(() => () => map.dispose(), [map])
   const mesh = useMemo(() => {
-    Object.assign(map, { flipY: false, colorSpace: SRGBColorSpace, anisotropy, needsUpdate: true })
     const mesh = scene.getObjectByName('stall') as Mesh
     mesh.geometry.computeVertexNormals() // the shadow lookup needs them
     return mesh
-  }, [scene, map, anisotropy])
+  }, [scene])
   return (
     <group position={mesh.position} scale={mesh.scale}>
       <mesh geometry={mesh.geometry} raycast={() => null}>
@@ -38,6 +36,18 @@ function BakedStall({ mode }: { mode: Mode }) {
         <shadowMaterial transparent opacity={0.4} depthWrite={false} polygonOffset polygonOffsetFactor={-1} polygonOffsetUnits={-1} />
       </mesh>
     </group>
+  )
+}
+
+function Tarp({ mode, look }: { mode: Mode; look: Look }) {
+  const tarp = useTarp(mode, look)
+  useEffect(() => () => tarp?.map.dispose(), [tarp?.map])
+  if (!tarp) return null
+  const { mesh, map } = tarp
+  return (
+    <mesh geometry={mesh.geometry} position={mesh.position} scale={mesh.scale} raycast={() => null}>
+      <meshBasicMaterial map={map} toneMapped={false} side={DoubleSide} />
+    </mesh>
   )
 }
 
@@ -56,7 +66,7 @@ function BulbLight({ at, still }: { at: Vec3; still: boolean }) {
   )
 }
 
-export function Tapri({ mode, specs, sellerBusy, hideKettle, reducedMotion }: { mode: Mode; specs: Specs; sellerBusy: boolean; hideKettle: boolean; reducedMotion: boolean }) {
+export function Tapri({ mode, look, specs, sellerBusy, hideKettle, reducedMotion }: { mode: Mode; look: Look; specs: Specs; sellerBusy: boolean; hideKettle: boolean; reducedMotion: boolean }) {
   const [failed, setFailed] = useState(false)
   const { counter } = LAYOUTS[mode]
   const phone = mode === 'portrait'
@@ -68,7 +78,8 @@ export function Tapri({ mode, specs, sellerBusy, hideKettle, reducedMotion }: { 
       {failed ? plain : (
         <ModelBoundary name="Stall" onError={() => setFailed(true)}>
           <Suspense fallback={plain}>
-            <BakedStall key={mode} mode={mode} />
+            <BakedStall key={mode} mode={mode} look={look} />
+            <Tarp mode={mode} look={look} />
           </Suspense>
         </ModelBoundary>
       )}
