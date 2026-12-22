@@ -8,6 +8,7 @@ import { useModel } from './modelFile'
 const FADE = 0.25
 
 interface Props {
+  id: string
   spec: ModelSpec
   /** Where the soles go and how tall to make the model, in the parent's space. */
   feetY: number
@@ -64,8 +65,8 @@ function useClips(root: Group, clips: AnimationClip[], spec: ModelSpec, active: 
   return mixer
 }
 
-export function CharacterModel({ spec, feetY, height, active, turn, reducedMotion }: Props) {
-  const { scene, animations } = useModel(spec.path)
+export function CharacterModel({ id, spec, feetY, height, active, turn, reducedMotion }: Props) {
+  const { scene, animations } = useModel(spec.path, id)
   const mixer = useClips(scene, animations, spec, active, turn, reducedMotion)
   const scale = height / spec.height
 

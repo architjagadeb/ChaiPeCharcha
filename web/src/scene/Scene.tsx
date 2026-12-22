@@ -10,6 +10,7 @@ import { LOOKS, type Look, type SceneId } from '../config/scenes'
 import { Landscape } from './Landscape'
 import { Dog } from './Dog'
 import { Newspaper } from './Newspaper'
+import { startLoading, useLate, useLoading } from './loading'
 import { ModelBoundary } from './ModelBoundary'
 import { SteamAmount } from './Steam'
 import { useStallMap, useStreetFiles, useTarp } from './streetFiles'
@@ -150,6 +151,7 @@ function World({ scene, onScene, activeId, focusedId, reducedMotion, videoOn, tu
   const { look, loader } = useLook(scene, mode, reducedMotion, onScene)
   const [modelFailed, setModelFailed] = useState(false)
   const modiModel = USE_MODI_MODEL && !modelFailed
+  const modiLate = useLate('modi')
   const [akhileshFailed, setAkhileshFailed] = useState(false)
   const [rahulFailed, setRahulFailed] = useState(false)
   const [mamataFailed, setMamataFailed] = useState(false)
@@ -176,7 +178,7 @@ function World({ scene, onScene, activeId, focusedId, reducedMotion, videoOn, tu
         shadow-camera-top={4} shadow-camera-bottom={-4} shadow-bias={-0.0005} shadow-normalBias={0.02} />
       <directionalLight position={[-4, 3, -1]} color={look.fill[0]} intensity={look.fill[1]} />
       <Landscape mode={mode} look={look} still={reducedMotion} />
-      <Tapri mode={mode} look={look} specs={specs} sellerBusy={activeId === 'modi'} hideKettle={modiModel} reducedMotion={reducedMotion} />
+      <Tapri mode={mode} look={look} specs={specs} sellerBusy={activeId === 'modi'} hideKettle={modiModel && !modiLate} reducedMotion={reducedMotion} />
       {CHARACTERS.map((c, i) => (
         <Character key={c.id} data={c} index={i} mode={mode} active={activeId === c.id}
           turn={turn} focused={focusedId === c.id} reducedMotion={reducedMotion} onSelect={onSelect}
@@ -192,6 +194,21 @@ function World({ scene, onScene, activeId, focusedId, reducedMotion, videoOn, tu
   )
 }
 
+/** Opens the scene once everything is in it. The first drawing of so much takes a moment, so that happens behind the loading screen. */
+function Opening({ onReady }: { onReady: () => void }) {
+  const { done } = useLoading()
+  const clock = useThree((s) => s.clock)
+  const drawn = useRef(0)
+  useEffect(startLoading, [])
+  useFrame(() => {
+    if (!done || drawn.current > 3 || ++drawn.current < 3) return
+    drawn.current = 4
+    clock.elapsedTime = 0 // the dog and the traffic start their rounds now
+    onReady()
+  })
+  return null
+}
+
 export default function Scene({ onReady, onContextLost, ...props }: Props) {
   return (
     <Canvas
@@ -201,10 +218,10 @@ export default function Scene({ onReady, onContextLost, ...props }: Props) {
       onPointerMissed={() => props.onSelect(null)}
       onCreated={({ gl }) => {
         gl.domElement.addEventListener('webglcontextlost', onContextLost)
-        onReady()
       }}
     >
       <World {...props} />
+      <Opening onReady={onReady} />
     </Canvas>
   )
 }

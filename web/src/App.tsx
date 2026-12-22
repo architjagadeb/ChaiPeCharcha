@@ -5,6 +5,7 @@ import { announce, onNoise } from './config/traffic'
 import { savedScene, saveScene, type SceneId } from './config/scenes'
 import { Akhbaar } from './ui/Akhbaar'
 import { ErrorBoundary, Failure } from './ui/ErrorBoundary'
+import { Loader } from './ui/Loader'
 import { Radio } from './ui/Radio'
 import { SceneSwitch } from './ui/SceneSwitch'
 import { SoundButton } from './ui/SoundButton'
@@ -140,7 +141,7 @@ export default function App() {
             turn={speech?.turn ?? 0} videoOn={videoOn} onSelect={select} onPaper={openPaper} pets={pets} onPet={petDog} onReady={onReady} onContextLost={onLost} />
         </Suspense>
 
-        {!ready && <div className="notice" role="status">Chai is brewing…</div>}
+        <Loader open={ready} />
 
         {ready && (
           <>

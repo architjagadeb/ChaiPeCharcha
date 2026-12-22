@@ -4,6 +4,7 @@ import { MathUtils, type Group } from 'three'
 import type { Character as CharacterData, Look } from '../config/characters'
 import { LAYOUTS, type Mode } from '../config/layout'
 import { Mat } from './Mat'
+import { Arrived, useLate } from './loading'
 import { ModelBoundary } from './ModelBoundary'
 import type { ModelSpec } from '../config/models'
 import { CharacterModel } from './CharacterModel'
@@ -211,7 +212,10 @@ export function Character({ data, index, mode, active, turn, focused, reducedMot
   const [x, y, z] = data[mode].head
   const seller = data.side === 'seller'
   const seatY = y - HEAD_ABOVE_SEAT
-  const model = (seller && useModel) || (!seller && !!spec)
+  const wanted = (seller && useModel) || (!seller && !!spec)
+  // The drawn figure stands in when the model fails, or is still on its way when the scene opens
+  const late = useLate(data.id)
+  const model = wanted && !late
   const crown = crownOf(data, mode)
 
   const toCamera = Math.atan2(layout.camera[0] - x, layout.camera[2] - z)
@@ -332,17 +336,20 @@ export function Character({ data, index, mode, active, turn, focused, reducedMot
         </group>
       </group>
 
-      {model && !seller && spec && (
-        <ModelBoundary name={data.name} onError={() => onSpecError?.()}>
+      {!wanted && <Arrived part={data.id} />}
+      {wanted && !seller && spec && (
+        <ModelBoundary name={data.name} part={data.id} onError={() => onSpecError?.()}>
           <Suspense fallback={null}>
-            <CharacterModel spec={spec} feetY={-seatY} height={crown} active={active} turn={turn} reducedMotion={reducedMotion} />
+            <CharacterModel id={data.id} spec={spec} feetY={-seatY} height={crown} active={active} turn={turn} reducedMotion={reducedMotion} />
+            <Arrived part={data.id} />
           </Suspense>
         </ModelBoundary>
       )}
-      {model && seller && (
-        <ModelBoundary onError={onModelError}>
+      {wanted && seller && (
+        <ModelBoundary part={data.id} onError={onModelError}>
           <Suspense fallback={null}>
             <ModiModel feetY={-seatY} height={crown} torso={torso} active={active} turn={turn} reducedMotion={reducedMotion} pourGlass={layout.pourGlass} />
+            <Arrived part={data.id} />
           </Suspense>
         </ModelBoundary>
       )}

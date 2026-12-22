@@ -7,6 +7,7 @@ import type { Mode } from '../config/layout'
 import type { Look } from '../config/scenes'
 import { Halo, type HaloProps } from './Halo'
 import { Mist } from './Mist'
+import { Arrived, downloading } from './loading'
 import { ModelBoundary } from './ModelBoundary'
 import { Rain } from './Rain'
 import { PARTS, streetUrl, useStreetFiles } from './streetFiles'
@@ -76,7 +77,7 @@ function recolour(parts: ReturnType<typeof setUp>, colours: ArrayBuffer | undefi
 }
 
 function Street({ mode, look, still }: { mode: Mode; look: Look; still: boolean }) {
-  const { scene } = useLoader(GLTFLoader, streetUrl('street.glb'))
+  const { scene } = useLoader(GLTFLoader, streetUrl('street.glb'), undefined, downloading('street'))
   const { maps, colours } = useStreetFiles(mode, look)
   const parts = prepare(scene)
   useLayoutEffect(() => {
@@ -183,9 +184,10 @@ export function Landscape({ mode, look, still }: { mode: Mode; look: Look; still
     <group>
       <Sky still={still} look={look} />
       {failed ? <PlainGround /> : (
-        <ModelBoundary name="Street" onError={() => setFailed(true)}>
+        <ModelBoundary name="Street" part="street" onError={() => setFailed(true)}>
           <Suspense fallback={<PlainGround />}>
             <Street mode={mode} look={look} still={still} />
+            <Arrived part="street" />
             {look.lamps && !look.rain && <Moths still={still} />}
             {look.lamps && <Halos haze={look.haze} />}
           </Suspense>

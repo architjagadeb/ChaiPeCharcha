@@ -72,7 +72,7 @@ function useModiClips(root: Group, clips: AnimationClip[], active: boolean, turn
 }
 
 export function ModiModel({ feetY, height, torso, active, turn, reducedMotion, pourGlass }: Props) {
-  const { scene, animations } = useModel(FILE)
+  const { scene, animations } = useModel(FILE, 'modi')
   const { mixer, actions } = useModiClips(scene, animations, active, turn, reducedMotion)
   const body = useRef<Group>(null)
   const scale = height / MODEL_HEIGHT

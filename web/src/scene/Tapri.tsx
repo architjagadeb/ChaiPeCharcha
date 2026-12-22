@@ -7,6 +7,7 @@ import { LAYOUTS, type Mode } from '../config/layout'
 import type { Look } from '../config/scenes'
 import { Kettle } from './Character'
 import { Halo } from './Halo'
+import { Arrived } from './loading'
 import { ModelBoundary } from './ModelBoundary'
 import { PlainStall, type Specs } from './PlainStall'
 import { Steam } from './Steam'
@@ -76,10 +77,11 @@ export function Tapri({ mode, look, specs, sellerBusy, hideKettle, reducedMotion
   return (
     <group>
       {failed ? plain : (
-        <ModelBoundary name="Stall" onError={() => setFailed(true)}>
+        <ModelBoundary name="Stall" part="stall" onError={() => setFailed(true)}>
           <Suspense fallback={plain}>
             <BakedStall key={mode} mode={mode} look={look} />
             <Tarp mode={mode} look={look} />
+            <Arrived part="stall" />
           </Suspense>
         </ModelBoundary>
       )}
