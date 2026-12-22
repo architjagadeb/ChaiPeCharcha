@@ -3,7 +3,8 @@ import { useEffect, useMemo, useRef } from 'react'
 import { Vector3, type PointLight } from 'three'
 import { CHARACTERS, type Vec3 } from '../config/characters'
 import { LAYOUTS, type Mode } from '../config/layout'
-import { HEAD_ABOVE_SEAT, Kettle } from './Character'
+import type { ModelSpec } from '../config/models'
+import { HEAD_ABOVE_SEAT, Kettle, crownOf } from './Character'
 import { Mat } from './Mat'
 import { Steam } from './Steam'
 import { signTexture } from './textures'
@@ -33,11 +34,17 @@ function Sign({ at, size, lines, bg, fg, rz = 0 }: { at: Vec3; size: [number, nu
   )
 }
 
+type Specs = Record<string, ModelSpec | undefined>
+const PLANK = 0.08
+
 /** Seat planks between neighbouring seats, so both the straight and the bent layouts work. */
-function Bench({ mode, side }: { mode: Mode; side: 'ruling' | 'opposition' }) {
+function Bench({ mode, side, specs }: { mode: Mode; side: 'ruling' | 'opposition'; specs: Specs }) {
   const seats = CHARACTERS.filter((c) => c.side === side).map((c) => {
     const [x, y, z] = c[mode].head
-    return new Vector3(x, y - HEAD_ABOVE_SEAT - 0.08, z)
+    const spec = specs[c.id]
+    // A model rests on the plank at its own thigh height; a placeholder sits a little above it.
+    const top = spec ? (spec.seat * crownOf(c, mode)) / spec.height : y - HEAD_ABOVE_SEAT - PLANK / 2
+    return new Vector3(x, top - PLANK / 2, z)
   })
   return (
     <>
@@ -50,7 +57,7 @@ function Bench({ mode, side }: { mode: Mode; side: 'ruling' | 'opposition' }) {
         return (
           <group key={i} position={[mid.x, mid.y, mid.z]} rotation={[0, Math.atan2(dx, dz), 0]}>
             <mesh rotation-x={-Math.atan2(to.y - from.y, run)} castShadow receiveShadow>
-              <boxGeometry args={[0.42, 0.08, from.distanceTo(to) + 0.34]} />
+              <boxGeometry args={[0.42, PLANK, from.distanceTo(to) + 0.34]} />
               <Mat color={WOOD} />
             </mesh>
           </group>
@@ -151,7 +158,7 @@ function ShelfRadio({ at, base, lean, length }: { at: Vec3; base: number; lean: 
   )
 }
 
-export function Tapri({ mode, sellerBusy, hideKettle, reducedMotion }: { mode: Mode; sellerBusy: boolean; hideKettle: boolean; reducedMotion: boolean }) {
+export function Tapri({ mode, specs, sellerBusy, hideKettle, reducedMotion }: { mode: Mode; specs: Specs; sellerBusy: boolean; hideKettle: boolean; reducedMotion: boolean }) {
   const { counter } = LAYOUTS[mode]
   const phone = mode === 'portrait'
   const half = counter.width / 2
@@ -173,8 +180,8 @@ export function Tapri({ mode, sellerBusy, hideKettle, reducedMotion }: { mode: M
         <Mat color="#3a3335" roughness={1} />
       </mesh>
 
-      <Bench mode={mode} side="ruling" />
-      <Bench mode={mode} side="opposition" />
+      <Bench mode={mode} side="ruling" specs={specs} />
+      <Bench mode={mode} side="opposition" specs={specs} />
 
       {/* Step behind the counter */}
       <Box at={[0, sellerStep / 2, sellerZ]} size={[0.9, sellerStep, 0.55]} color={WOOD_DARK} />

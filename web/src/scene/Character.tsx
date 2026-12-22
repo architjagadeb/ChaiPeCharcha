@@ -13,6 +13,10 @@ import { ModiModel } from './ModiModel'
 export const HEAD_ABOVE_SEAT = 0.83
 const HEAD_R = 0.29
 
+/** Top of the placeholder's hair, so a model can stand just as tall, soles on the floor. */
+export const crownOf = (data: CharacterData, mode: Mode) =>
+  data[mode].head[1] + HEAD_R * 1.04 * data.look.headShape[1] * LAYOUTS[mode].headScale
+
 function Hair({ look }: { look: Look }) {
   const c = look.hairColor
   // A cap of sphere tilted back so the hairline clears the face.
@@ -208,8 +212,7 @@ export function Character({ data, index, mode, active, turn, focused, reducedMot
   const seller = data.side === 'seller'
   const seatY = y - HEAD_ABOVE_SEAT
   const model = (seller && useModel) || (!seller && !!spec)
-  // Top of the placeholder's hair, so the model can stand just as tall, soles on the floor.
-  const crown = y + HEAD_R * 1.04 * look.headShape[1] * layout.headScale
+  const crown = crownOf(data, mode)
 
   const toCamera = Math.atan2(layout.camera[0] - x, layout.camera[2] - z)
   // Seated characters face across the V, turned enough that the face still reads.

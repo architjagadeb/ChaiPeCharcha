@@ -91,7 +91,7 @@ function World({ activeId, focusedId, reducedMotion, turn, onSelect }: Omit<Prop
         shadow-mapSize={[1024, 1024]} shadow-camera-left={-4} shadow-camera-right={4}
         shadow-camera-top={4} shadow-camera-bottom={-4} shadow-bias={-0.0005} shadow-normalBias={0.02} />
       <directionalLight position={[-4, 3, -1]} color="#5d7fe0" intensity={0.9} />
-      <Tapri mode={mode} sellerBusy={activeId === 'modi'} hideKettle={modiModel} reducedMotion={reducedMotion} />
+      <Tapri mode={mode} specs={specs} sellerBusy={activeId === 'modi'} hideKettle={modiModel} reducedMotion={reducedMotion} />
       {CHARACTERS.map((c, i) => (
         <Character key={c.id} data={c} index={i} mode={mode} active={activeId === c.id}
           turn={turn} focused={focusedId === c.id} reducedMotion={reducedMotion} onSelect={onSelect}
