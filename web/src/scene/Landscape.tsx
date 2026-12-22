@@ -1,6 +1,6 @@
 import { useFrame, useLoader, useThree } from '@react-three/fiber'
 import { Suspense, useMemo, useState } from 'react'
-import { BufferAttribute, Color, DoubleSide, MeshBasicMaterial, SRGBColorSpace, TextureLoader, type Mesh, type Points } from 'three'
+import { BufferAttribute, Color, DoubleSide, MeshBasicMaterial, SRGBColorSpace, TextureLoader, type Mesh, type Object3D, type Points } from 'three'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import type { Vec3 } from '../config/characters'
 import type { Mode } from '../config/layout'
@@ -18,6 +18,43 @@ const PARTS = ['ground', 'road', 'shops', 'props', 'people'] as const
 const url = (file: string) => `${import.meta.env.BASE_URL}street/${file}`
 const MOON: Vec3 = [-9.4, 10.9, -40]
 
+/**
+ * Sets the loaded street up once. The scooter and people leave the file's own scene to be moved about, so this
+ * must not run again when the layout changes or the street is shown afresh.
+ */
+function setUp(scene: Object3D) {
+  const mesh = (name: string) => scene.getObjectByName(name) as Mesh
+  const materials = Object.fromEntries(PARTS.map((name) => {
+    const material = new MeshBasicMaterial({ toneMapped: false, side: DoubleSide })
+    mesh(name).material = material
+    return [name, material]
+  })) as Record<(typeof PARTS)[number], MeshBasicMaterial>
+  const tube = addTube(materials.shops)
+  for (const name of ['foliage', 'scooter']) {
+    const { geometry } = mesh(name)
+    const colour = geometry.getAttribute('color')
+    // Stored as 8-bit sRGB to keep the dark tones smooth
+    const linear = new Float32Array(colour.count * 3)
+    const c = new Color()
+    for (let i = 0; i < colour.count; i++) {
+      c.setRGB(colour.getX(i), colour.getY(i), colour.getZ(i), SRGBColorSpace).toArray(linear, i * 3)
+    }
+    geometry.setAttribute('color', new BufferAttribute(linear, 3))
+    mesh(name).material = new MeshBasicMaterial({ vertexColors: true, toneMapped: false, side: DoubleSide })
+  }
+  // These are drawn by their own components
+  const leaves = scene.getObjectByName('leaves') as Points
+  const people = mesh('people')
+  leaves.visible = people.visible = false
+  return { materials, tube, leaves, scooter: mesh('scooter'), people: jointed(people, materials.people) }
+}
+const ready = new WeakMap<Object3D, ReturnType<typeof setUp>>()
+function prepare(scene: Object3D) {
+  let parts = ready.get(scene)
+  if (!parts) ready.set(scene, (parts = setUp(scene)))
+  return parts
+}
+
 function Street({ mode, still }: { mode: Mode; still: boolean }) {
   // Half-size textures on small screens, to spare phone memory. Chosen once.
   const small = useThree((s) => Math.min(s.size.width, s.size.height)) < 600
@@ -26,40 +63,14 @@ function Street({ mode, still }: { mode: Mode; still: boolean }) {
   const maps = useLoader(TextureLoader, PARTS.map((p) => url(`${p === 'ground' ? `ground_${mode}` : p}${suffix}.webp`)))
   const anisotropy = useThree((s) => Math.min(8, s.gl.capabilities.getMaxAnisotropy()))
 
-  const parts = useMemo(() => {
-    let tube = { value: 1 }
+  const parts = prepare(scene)
+  useMemo(() => {
     PARTS.forEach((name, i) => {
-      const map = maps[i]
-      map.flipY = false
-      map.colorSpace = SRGBColorSpace
-      map.anisotropy = anisotropy
-      map.needsUpdate = true
-      const mesh = scene.getObjectByName(name) as Mesh
-      const material = new MeshBasicMaterial({ map, toneMapped: false, side: DoubleSide })
-      if (name === 'shops') tube = addTube(material)
-      mesh.material = material
+      Object.assign(maps[i], { flipY: false, colorSpace: SRGBColorSpace, anisotropy, needsUpdate: true })
+      parts.materials[name].map = maps[i]
+      parts.materials[name].needsUpdate = true
     })
-    for (const name of ['foliage', 'scooter']) {
-      const mesh = scene.getObjectByName(name) as Mesh
-      const colour = mesh.geometry.getAttribute('color')
-      if (colour.itemSize === 4) {
-        // Stored as 8-bit sRGB to keep the dark tones smooth
-        const linear = new Float32Array(colour.count * 3)
-        const c = new Color()
-        for (let i = 0; i < colour.count; i++) {
-          c.setRGB(colour.getX(i), colour.getY(i), colour.getZ(i), SRGBColorSpace).toArray(linear, i * 3)
-        }
-        mesh.geometry.setAttribute('color', new BufferAttribute(linear, 3))
-      }
-      mesh.material = new MeshBasicMaterial({ vertexColors: true, toneMapped: false, side: DoubleSide })
-    }
-    // These two are drawn by their own components
-    const leaves = scene.getObjectByName('leaves') as Points
-    const scooter = scene.getObjectByName('scooter') as Mesh
-    const people = scene.getObjectByName('people') as Mesh
-    leaves.visible = people.visible = false
-    return { leaves, scooter, tube, people: jointed(people, people.material as MeshBasicMaterial) }
-  }, [scene, maps, anisotropy])
+  }, [parts, maps, anisotropy])
 
   return (
     <>

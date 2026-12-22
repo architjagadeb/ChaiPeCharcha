@@ -2,6 +2,7 @@ import { lazy, Suspense, useCallback, useEffect, useState } from 'react'
 import { CHARACTERS } from './config/characters'
 import { ErrorBoundary, Failure } from './ui/ErrorBoundary'
 import { Radio } from './ui/Radio'
+import { Status } from './ui/Status'
 
 // Three.js is split out so the loading screen paints first.
 const Scene = lazy(() => import('./scene/Scene'))
@@ -73,6 +74,7 @@ export default function App() {
 
         {ready && (
           <>
+            <Status />
             <p className="parody">Parody · placeholder lines, not real quotes</p>
             <nav aria-label="People at the tapri">
               {CHARACTERS.map((c) => (
