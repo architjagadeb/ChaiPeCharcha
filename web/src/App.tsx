@@ -2,6 +2,7 @@ import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react'
 import { CHARACTERS } from './config/characters'
 import { LINES, OFFERS, pick, VOICES } from './config/tapriTalk'
 import { savedScene, saveScene, type SceneId } from './config/scenes'
+import { Akhbaar } from './ui/Akhbaar'
 import { ErrorBoundary, Failure } from './ui/ErrorBoundary'
 import { Radio } from './ui/Radio'
 import { SceneSwitch } from './ui/SceneSwitch'
@@ -46,6 +47,10 @@ export default function App() {
   const [chatter, setChatter] = useState<{ name: string; line: string } | null>(null)
   const [focusedId, setFocusedId] = useState<string | null>(null)
   const [videoOn, setVideoOn] = useState(false)
+  const [reading, setReading] = useState(false)
+  const [hasRead, setHasRead] = useState(false)
+  const openPaper = useCallback(() => { setReading(true); setHasRead(true) }, [])
+  const closePaper = useCallback(() => setReading(false), [])
   // The scene asked for, and the one on show: a new one takes a moment to load.
   const [scene, setScene] = useState<SceneId>(savedScene)
   const [shown, setShown] = useState(scene)
@@ -84,7 +89,7 @@ export default function App() {
       return () => window.clearTimeout(timer)
     }
     const timer = window.setInterval(() => {
-      if (document.hidden || document.querySelector('.radio:hover, .radio:focus-within')) return
+      if (document.hidden || document.querySelector('.akhbaar, .radio:hover, .radio:focus-within')) return
       const offer = Math.random() < 0.3
       const line = pick(offer ? OFFERS : VOICES, lastVoice.current)
       lastVoice.current = line
@@ -104,7 +109,7 @@ export default function App() {
       <ErrorBoundary>
         <Suspense fallback={null}>
           <Scene scene={scene} onScene={onScene} activeId={speech?.id ?? null} focusedId={focusedId} reducedMotion={reducedMotion}
-            turn={speech?.turn ?? 0} videoOn={videoOn} onSelect={select} onReady={onReady} onContextLost={onLost} />
+            turn={speech?.turn ?? 0} videoOn={videoOn} onSelect={select} onPaper={openPaper} onReady={onReady} onContextLost={onLost} />
         </Suspense>
 
         {!ready && <div className="notice" role="status">Chai is brewing…</div>}
@@ -124,8 +129,10 @@ export default function App() {
                   Talk to {c.name}
                 </button>
               ))}
+              <button type="button" onClick={openPaper}>Read the newspaper</button>
             </nav>
-            <Radio speech={speaker && speech ? { name: speaker.name, line: speech.line } : null} chatter={videoOn ? null : chatter} showHint={!hasPicked} onScreen={setVideoOn} />
+            <Radio speech={speaker && speech ? { name: speaker.name, line: speech.line } : null} chatter={videoOn ? null : chatter} hint={!hasPicked ? 'Tap anyone to talk' : !hasRead ? 'Akhbaar table pe rakha hai' : null} onScreen={setVideoOn} />
+            {reading && <Akhbaar onClose={closePaper} />}
           </>
         )}
       </ErrorBoundary>

@@ -8,8 +8,8 @@ interface Props {
   speech: { name: string; line: string } | null
   /** Something overheard. Shown the same way, but not read out by screen readers, as nobody asked for it. */
   chatter: { name: string; line: string } | null
-  /** Show the tap hint until someone has been picked once. */
-  showHint: boolean
+  /** Something to try, shown while no song is on. */
+  hint: string | null
   /** Told when the video comes and goes, so the scene can make room for it. */
   onScreen: (on: boolean) => void
 }
@@ -22,7 +22,7 @@ function Icon({ d, solid = false }: { d: string; solid?: boolean }) {
 
 const clock = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`
 
-export function Radio({ speech, chatter, showHint, onScreen }: Props) {
+export function Radio({ speech, chatter, hint, onScreen }: Props) {
   const { screen, state, song, time, toggle, step } = useRadio()
   const on = state === 'playing' || state === 'loading'
   // A browser may refuse to start sound by itself; the video's own button always works.
@@ -38,7 +38,7 @@ export function Radio({ speech, chatter, showHint, onScreen }: Props) {
   const under = state === 'failed' ? 'Off air. Try again later'
     : state === 'loading' ? (slow ? 'Tap the video to start' : 'Tuning in…')
       : song && state !== 'off' ? song.artist
-        : showHint ? 'Tap anyone to talk' : 'Old songs, hot chai'
+        : hint ?? 'Old songs, hot chai'
 
   return (
     <>

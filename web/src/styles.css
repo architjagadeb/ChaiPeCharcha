@@ -93,3 +93,37 @@ main[data-scene="winter"] .status i { box-shadow: 0 0 0 1.5px #0006; }
 /* Keyboard route to each character: off screen until focused. */
 nav button { position: absolute; right: 12px; top: 96px; opacity: 0; pointer-events: none; }
 nav button:focus-visible { opacity: 1; outline: 3px solid #fff; outline-offset: 2px; }
+
+/* The newspaper, opened. Ink on newsprint, sized to fit a phone in one screenshot. */
+.akhbaar { width: min(620px, calc(100vw - 20px)); max-width: none; max-height: calc(100dvh - 20px); margin: auto; padding: 0; overflow-y: auto; overscroll-behavior: contain; touch-action: pan-y; border: 0; background: #ebe2cd; color: #1e1812; box-shadow: 0 24px 70px #000b; font-family: Georgia, "Times New Roman", serif; animation: unfold 0.32s cubic-bezier(0.2, 0.8, 0.3, 1); }
+.akhbaar:focus { outline: none; }
+.akhbaar::backdrop { background: #0a0806b3; animation: dim 0.32s; }
+@keyframes unfold { from { transform: perspective(1200px) translateY(36px) rotateX(-28deg); opacity: 0; } }
+@keyframes dim { from { opacity: 0; } }
+.akhbaar article { position: relative; padding: clamp(12px, 3.4vw, 26px); }
+.akhbaar h2, .akhbaar h3 { font-weight: 700; text-wrap: balance; }
+.akhbaar header { text-align: center; border-bottom: 1px solid; }
+.akhbaar-name { font: 700 clamp(38px, 11.5vw, 68px)/1.25 "Kohinoor Devanagari", "Noto Sans Devanagari", "Nirmala UI", sans-serif; }
+.akhbaar-date { display: flex; justify-content: space-between; gap: 12px; padding: 4px 0; border-top: 3px double; font-size: 12px; }
+.akhbaar-lead { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 18px; align-items: center; padding: 12px 0; }
+.akhbaar-lead h2 { grid-column: 1 / -1; font-size: clamp(25px, 7vw, 42px); line-height: 1.08; letter-spacing: -0.01em; text-align: center; }
+.akhbaar-lead svg { width: 100%; border: 1px solid; background: #ddd2b8; fill: #1e1812; }
+.akhbaar-lead .paper { fill: #ebe2cd; }
+.akhbaar-lead .dots { fill: url(#newsdots); }
+.akhbaar-lead .light { fill: #ddd2b8; }
+.akhbaar-lead p { font-size: clamp(13px, 3.6vw, 16px); line-height: 1.42; }
+.akhbaar ul { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 0; padding: 12px 0; list-style: none; border-top: 1px solid; }
+.akhbaar li:nth-child(odd) { padding-right: 12px; border-right: 1px solid #1e181266; }
+.akhbaar li:nth-child(even) { padding-left: 12px; }
+.akhbaar h3 { font-size: clamp(15px, 4.1vw, 19px); line-height: 1.15; }
+.akhbaar li p { margin-top: 3px; font-size: clamp(13px, 3.4vw, 15px); line-height: 1.35; }
+.akhbaar aside { display: grid; justify-items: center; gap: 2px; padding: 8px 12px 10px; border: 2px solid; text-align: center; text-wrap: balance; }
+.akhbaar aside small { font-size: 11px; }
+.akhbaar aside strong { font-size: clamp(18px, 5vw, 24px); line-height: 1.1; }
+.akhbaar aside span { font-size: clamp(13px, 3.5vw, 15px); }
+.akhbaar footer { padding-top: 9px; font-size: 12px; text-align: center; }
+.akhbaar-close { position: absolute; top: 0; right: 0; z-index: 1; width: 44px; height: 44px; display: grid; place-content: center; padding: 0; color: inherit; background: none; border-radius: 0; }
+.akhbaar-close:hover { background: #1e181217; }
+.akhbaar-close:focus-visible { outline: 2px solid; outline-offset: -5px; }
+.akhbaar-close svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; }
+@media (prefers-reduced-motion: reduce) { .akhbaar, .akhbaar::backdrop { animation: none; } }

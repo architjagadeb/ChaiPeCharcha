@@ -8,6 +8,7 @@ import { fovFor, LAYOUTS, modeFor, type Mode } from '../config/layout'
 import { Character } from './Character'
 import { LOOKS, type Look, type SceneId } from '../config/scenes'
 import { Landscape } from './Landscape'
+import { Newspaper } from './Newspaper'
 import { ModelBoundary } from './ModelBoundary'
 import { SteamAmount } from './Steam'
 import { useStallMap, useStreetFiles, useTarp } from './streetFiles'
@@ -106,6 +107,11 @@ function DebugProbe({ mode }: { mode: Mode }) {
             return { id: c.id, x: ((p.x + 1) / 2) * size.width, y: ((1 - p.y) / 2) * size.height }
           })
         },
+        at: (point: [number, number, number]) => {
+          const { camera, size } = get()
+          const p = new Vector3(...point).project(camera)
+          return { x: ((p.x + 1) / 2) * size.width, y: ((1 - p.y) / 2) * size.height }
+        },
         info: () => {
           const { gl } = get()
           return { calls: gl.info.render.calls, triangles: gl.info.render.triangles, geometries: gl.info.memory.geometries, textures: gl.info.memory.textures, dpr: gl.getPixelRatio() }
@@ -129,11 +135,13 @@ interface Props {
   /** Counts picks, so picking the same person again replays the reaction. */
   turn: number
   onSelect: (id: string | null) => void
+  /** The newspaper on the table was tapped. */
+  onPaper: () => void
   onReady: () => void
   onContextLost: () => void
 }
 
-function World({ scene, onScene, activeId, focusedId, reducedMotion, videoOn, turn, onSelect }: Omit<Props, 'onReady' | 'onContextLost'>) {
+function World({ scene, onScene, activeId, focusedId, reducedMotion, videoOn, turn, onSelect, onPaper }: Omit<Props, 'onReady' | 'onContextLost'>) {
   const mode = useThree((s) => modeFor(s.size.width / s.size.height))
   const { look, loader } = useLook(scene, mode, reducedMotion, onScene)
   const [modelFailed, setModelFailed] = useState(false)
@@ -171,6 +179,7 @@ function World({ scene, onScene, activeId, focusedId, reducedMotion, videoOn, tu
           useModel={modiModel} onModelError={() => setModelFailed(true)}
           spec={specs[c.id]} onSpecError={() => ({ rahul: setRahulFailed, mamata: setMamataFailed, nirmala: setNirmalaFailed, gadkari: setGadkariFailed, ravi: setRaviFailed }[c.id] ?? setAkhileshFailed)(true)} />
       ))}
+      <Newspaper mode={mode} onOpen={onPaper} />
       <DebugProbe mode={mode} />
     </SteamAmount>
   )
