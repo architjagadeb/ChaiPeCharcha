@@ -6,6 +6,8 @@ export const MAX_LINE = 70
 
 interface Props {
   speech: { name: string; line: string } | null
+  /** Something overheard. Shown the same way, but not read out by screen readers, as nobody asked for it. */
+  chatter: { name: string; line: string } | null
   /** Show the tap hint until someone has been picked once. */
   showHint: boolean
   /** Told when the video comes and goes, so the scene can make room for it. */
@@ -20,7 +22,7 @@ function Icon({ d, solid = false }: { d: string; solid?: boolean }) {
 
 const clock = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`
 
-export function Radio({ speech, showHint, onScreen }: Props) {
+export function Radio({ speech, chatter, showHint, onScreen }: Props) {
   const { screen, state, song, time, toggle, step } = useRadio()
   const on = state === 'playing' || state === 'loading'
   // A browser may refuse to start sound by itself; the video's own button always works.
@@ -43,8 +45,8 @@ export function Radio({ speech, showHint, onScreen }: Props) {
     {/* YouTube asks for its video to stay in view while it plays */}
     <div className="tv" data-on={on} inert={!on}><div ref={screen} /></div>
     <div className="dock">
-      <section className="radio" aria-label="Tapri radio" data-mode={speech ? 'talk' : 'music'} data-playing={state === 'playing'}>
-        {!speech && (
+      <section className="radio" aria-label="Tapri radio" data-mode={speech || chatter ? 'talk' : 'music'} data-playing={state === 'playing'}>
+        {!speech && !chatter && (
           <>
             <svg className="radio-disc" viewBox="0 0 48 48" aria-hidden="true">
               <circle cx="24" cy="24" r="24" fill="#17100c" />
@@ -77,6 +79,7 @@ export function Radio({ speech, showHint, onScreen }: Props) {
         <div className="radio-talk" role="status">
           {speech && <><strong>{speech.name}</strong><span>{fit(speech.line)}</span></>}
         </div>
+        {!speech && chatter && <div className="radio-talk"><strong>{chatter.name}</strong><span>{fit(chatter.line)}</span></div>}
       </section>
       <p className="credit">
         made with <span role="img" aria-label="love">❤️</span> by{' '}

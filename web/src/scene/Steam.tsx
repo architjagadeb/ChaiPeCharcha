@@ -1,15 +1,19 @@
 import { useFrame } from '@react-three/fiber'
-import { useRef } from 'react'
+import { createContext, useContext, useRef } from 'react'
 import type { Group } from 'three'
 import type { Vec3 } from '../config/characters'
 
+/** Above 1, all steam is taller and thicker, for cold air. */
+export const SteamAmount = createContext(1)
+
 export function Steam({ at, still }: { at?: Vec3; still: boolean }) {
+  const amount = useContext(SteamAmount)
   const group = useRef<Group>(null)
   useFrame(({ clock }) => {
     group.current?.children.forEach((puff, i) => {
       const t = still ? i / 5 : (clock.elapsedTime * 0.35 + i / 5) % 1
-      puff.position.set(Math.sin(t * 7 + i) * 0.05, t * 0.55, 0)
-      puff.scale.setScalar(Math.sin(t * Math.PI) * (0.6 + t))
+      puff.position.set(Math.sin(t * 7 + i) * 0.05, t * 0.55 * (0.5 + 0.5 * amount), 0)
+      puff.scale.setScalar(Math.sin(t * Math.PI) * (0.6 + t * amount))
     })
   })
   return (

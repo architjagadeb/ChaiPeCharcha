@@ -88,7 +88,7 @@ export function Tapri({ mode, look, specs, sellerBusy, hideKettle, reducedMotion
       {!sellerBusy && !hideKettle && <group position={[stoveX, 1.18, stoveZ]}><Kettle /></group>}
       {/* The model's kettle carries its own steam */}
       {!hideKettle && <Steam at={[stoveX + 0.19, 1.3, stoveZ]} still={reducedMotion} />}
-      {!phone && <pointLight position={[-2.88, 2.8, -1.5]} color="#8fb0ff" intensity={6} distance={6} />}
+      {!phone && look.lamps && <pointLight position={[-2.88, 2.8, -1.5]} color="#8fb0ff" intensity={6} distance={6} />}
       <BulbLight at={[phone ? 0.42 : 0.62, phone ? 2.45 : 2.25, counter.z + 0.1]} still={reducedMotion} />
     </group>
   )

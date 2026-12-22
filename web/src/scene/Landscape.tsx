@@ -6,6 +6,7 @@ import type { Vec3 } from '../config/characters'
 import type { Mode } from '../config/layout'
 import type { Look } from '../config/scenes'
 import { Halo, type HaloProps } from './Halo'
+import { Mist } from './Mist'
 import { ModelBoundary } from './ModelBoundary'
 import { Rain } from './Rain'
 import { PARTS, streetUrl, useStreetFiles } from './streetFiles'
@@ -93,8 +94,8 @@ function Street({ mode, look, still }: { mode: Mode; look: Look; still: boolean 
     <>
       <primitive object={scene} />
       <StreetPeople rig={parts.people} still={still} />
-      <Leaves points={parts.leaves} tint={leafTint} wind={look.wind} still={still} />
-      <Tube tube={parts.tube} still={still} />
+      <Leaves points={parts.leaves} tint={leafTint} look={look} still={still} />
+      <Tube tube={parts.tube} still={still || !look.lamps} />
       <Scooter model={parts.scooter} still={still} />
     </>
   )
@@ -103,7 +104,7 @@ function Street({ mode, look, still }: { mode: Mode; look: Look; still: boolean 
 const SKY_VERTEX = 'varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }'
 /** City-lit night sky with thin cloud, stars and a moon. Sizes are in metres on the sky plane. */
 const SKY_FRAGMENT = `
-varying vec2 vUv; uniform vec2 size; uniform vec2 moon; uniform float time; uniform float rain;
+varying vec2 vUv; uniform vec2 size; uniform vec2 moon; uniform float time; uniform float rain; uniform float mist;
 float hash(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
 float noise(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
   return mix(mix(hash(i), hash(i + vec2(1, 0)), f.x), mix(hash(i + vec2(0, 1)), hash(i + vec2(1, 1)), f.x), f.y); }
@@ -126,17 +127,26 @@ void main() {
     col = mix(vec3(0.37, 0.41, 0.48), vec3(0.2, 0.26, 0.36), smoothstep(0.1, 0.6, h));
     col = mix(col, vec3(0.1, 0.13, 0.19), smoothstep(0.32, 0.72, low) * 0.75) + vec3(0.09, 0.05, 0.02) * smoothstep(0.35, 0.08, h);
   }
+  if (mist > 0.5) {   // white winter haze, with the sun a pale disc behind it
+    float veil = fbm(p * vec2(0.05, 0.13) + vec2(time * 0.006, 0.0)); float s = length(p - moon);
+    col = mix(vec3(0.85, 0.86, 0.86), vec3(0.67, 0.76, 0.86), smoothstep(0.12, 0.6, h)) + (veil - 0.5) * 0.08;
+    col += vec3(0.24, 0.16, 0.04) * exp(-s * 0.2) + vec3(0.16, 0.12, 0.06) * exp(-s * 0.9);
+    col = mix(col, vec3(1.0, 0.97, 0.88), smoothstep(1.02, 0.9, s) * 0.85);
+  }
   gl_FragColor = vec4(col, 1.0);
 }`
 const SKY_SIZE: [number, number] = [150, 46]
 
-function Sky({ still, rain }: { still: boolean; rain: boolean }) {
+function Sky({ still, look }: { still: boolean; look: Look }) {
   // Built here, not in JSX: there the uniforms would be copied and later changes would not reach the shader
   const material = useMemo(() => new ShaderMaterial({
     vertexShader: SKY_VERTEX, fragmentShader: SKY_FRAGMENT, depthWrite: false, toneMapped: false,
-    uniforms: { size: { value: SKY_SIZE }, moon: { value: [MOON[0] + SKY_SIZE[0] / 2, MOON[1] + 6] }, time: { value: 0 }, rain: { value: 0 } },
+    uniforms: { size: { value: SKY_SIZE }, moon: { value: [MOON[0] + SKY_SIZE[0] / 2, MOON[1] + 6] }, time: { value: 0 }, rain: { value: 0 }, mist: { value: 0 } },
   }), [])
-  useLayoutEffect(() => { material.uniforms.rain.value = rain ? 1 : 0 }, [material, rain])
+  useLayoutEffect(() => {
+    material.uniforms.rain.value = look.rain ? 1 : 0
+    material.uniforms.mist.value = look.mist ? 1 : 0
+  }, [material, look])
   useFrame(({ clock }) => { if (!still) material.uniforms.time.value = clock.elapsedTime })
   return (
     <mesh position={[0, SKY_SIZE[1] / 2 - 6, MOON[2]]} material={material} renderOrder={-1}>
@@ -170,16 +180,17 @@ export function Landscape({ mode, look, still }: { mode: Mode; look: Look; still
   const [failed, setFailed] = useState(false)
   return (
     <group>
-      <Sky still={still} rain={look.rain} />
+      <Sky still={still} look={look} />
       {failed ? <PlainGround /> : (
         <ModelBoundary name="Street" onError={() => setFailed(true)}>
           <Suspense fallback={<PlainGround />}>
             <Street mode={mode} look={look} still={still} />
-            {!look.rain && <Moths still={still} />}
-            <Halos haze={look.haze} />
+            {look.lamps && !look.rain && <Moths still={still} />}
+            {look.lamps && <Halos haze={look.haze} />}
           </Suspense>
         </ModelBoundary>
       )}
+      {look.mist && <Mist still={still} />}
       {look.rain && <Rain mode={mode} still={still} />}
       {/* The baked ground takes no light, so the characters' shadows are laid over it */}
       <mesh rotation-x={-Math.PI / 2} position-y={0.006} receiveShadow raycast={() => null}>

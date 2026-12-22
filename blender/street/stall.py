@@ -105,7 +105,7 @@ def lamp():
     P = m.paint((.05, .075, .09), .6); x, y = -3.3, 1.6
     cyl(S, m.concrete(.24), (x, y, 0), (x, y, .16), .17, .13, 16); cyl(S, P, (x, y, .1), (x, y, .7), .05, .045, 14); cyl(S, P, (x, y, .7), (x, y, 2.7), .034, .027, 14); torus(S, P, (x, y, .7), .046, .01, (0, 0, 1), n=18, k=6)
     tube(S, P, [(x + .21 * (1 - math.cos(a)), y, 2.7 + .34 * math.sin(a)) for a in [k * math.pi / 14 for k in range(8)]] + [(x + .42, y, 3.02)], .021, 8)
-    lathe(m.paint((.06, .1, .1), .4), (-2.88, y, 2.9), [(.03, .13), (.04, .1), (.12, .06), (.16, .015), (.15, .01), (.1, .05), (0, .07)], 26); ball(S, m.glow((.82, .9, 1), 9), (-2.88, y, 2.9), .07, (1, 1, 1.15), n=18)
+    lathe(m.paint((.06, .1, .1), .4), (-2.88, y, 2.9), [(.03, .13), (.04, .1), (.12, .06), (.16, .015), (.15, .01), (.1, .05), (0, .07)], 26); ball(S, m.glow((.8, .82, .82), .3 if street.MODE == 'winter' else 9), (-2.88, y, 2.9), .07, (1, 1, 1.15), n=18)
 
 def build(name):
     l = L[name]; phone = name == 'portrait'; w, cy, wall, post = l['w'], l['y'], l['wall'], l['post']; h = w / 2; front = cy - .21; TEAL = (.035, .19, .17); D = m.wood((.13, .068, .032)); rng = random.Random(3)
@@ -174,10 +174,10 @@ def build(name):
     bx, bz_ = l['bulb']; yb = cy - .1; tube(S, m.gloss((.012, .012, .012), .5), [(bx, yb, bz_ + .13), (bx + .01, yb + .1, bz_ + .4), (bx, ry - .3, slope(ry - .3) - .07)], .005, 5); cyl(S, m.gloss((.03, .025, .02), .4), (bx, yb, bz_ + .06), (bx, yb, bz_ + .14), .022, .017, 12)
     ball(S, m.glow((1, .72, .36), 16), (bx, yb, bz_), .055, (1, 1, 1.2), n=20); point((bx, yb - .12, bz_ - .05), 34, (1, .64, .3), .06)
     for s in (-1, 1): bench(l['seats'][0], -s)
-    ty, k = l['table']; tr = .34 * k
-    lathe(m.wood((.3, .16, .075)), (0, ty, 0), [(0, .412), (tr * .97, .412), (tr, .42), (tr, .442), (tr * .98, .45), (0, .45)], 40); cyl(S, D, (0, ty, .03), (0, ty, .41), .042, .034, 14); torus(S, D, (0, ty, .39), .09, .02, (0, 0, 1), n=20, k=6)
+    ty, k = l['table']; tr = .34 * k; H = .62   # the top's height
+    lathe(m.wood((.3, .16, .075)), (0, ty, 0), [(0, H - .038), (tr * .97, H - .038), (tr, H - .03), (tr, H - .008), (tr * .98, H), (0, H)], 40); cyl(S, D, (0, ty, .03), (0, ty, H - .04), .042, .034, 14); torus(S, D, (0, ty, H - .06), .09, .02, (0, 0, 1), n=20, k=6)
     for a in range(3): q = a * 2.094 + .5; box(S, D, (.13 * math.cos(q), ty + .13 * math.sin(q), .025), (.27, .05, .05), .01, (0, 0, q))
-    tumbler((-.1 * k, ty - .05, .45)); kulhad((.12 * k, ty + .04, .45))
+    tumbler((-.1 * k, ty - .05, H)); kulhad((.12 * k, ty + .04, H))
     if not phone: lamp()
     if street.MODE == 'rain': tarp(phone, rz, ry - .56)
 
@@ -207,5 +207,5 @@ def tarp(phone, rz, back):
     cyl(T, B, (-pole - .15, y1 - .03, bar), (pole + .15, y1 - .03, bar), .026, .022, 10)
 
 if __name__ == '__main__':
-    a = sys.argv[sys.argv.index('--') + 1:]; name = 'portrait' if 'portrait' in a else 'desktop'; street.MODE = 'rain' if 'rain' in a else 'night'; street.build(proxy=False); build(name); street.camera(name == 'portrait'); street.cycles(32); sc = bpy.context.scene
+    a = sys.argv[sys.argv.index('--') + 1:]; name = 'portrait' if 'portrait' in a else 'desktop'; street.MODE = next((k for k in ('rain', 'winter') if k in a), 'night'); street.build(proxy=False); build(name); street.camera(name == 'portrait'); street.cycles(32); sc = bpy.context.scene
     sc.render.resolution_x, sc.render.resolution_y = (560, 1210) if name == 'portrait' else (1280, 800); sc.view_settings.view_transform = 'AgX'; sc.view_settings.exposure = .6; sc.render.filepath = a[0]; bpy.ops.render.render(write_still=True)

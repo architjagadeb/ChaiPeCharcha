@@ -12,19 +12,27 @@ button { font: inherit; color: #1b1206; background: #ffd166; border: 0; border-r
 .status b { font-weight: 500; color: #fff; }
 .parody { position: absolute; pointer-events: none; right: 20px; top: calc(16px + env(safe-area-inset-top)); font-size: 12px; line-height: 20px; color: #ffffffd9; text-shadow: 0 1px 3px #000c, 0 0 10px #0008; }
 
-/* Late night or rainy evening */
+/* Late night, rainy evening or winter morning */
 .scenes { position: absolute; right: 16px; top: calc(42px + env(safe-area-inset-top)); display: flex; padding: 0 2px; border: 1px solid #ffffff4d; border-radius: 22px; background: linear-gradient(#ffffff24, #ffffff0f), #120d0a73; -webkit-backdrop-filter: blur(10px) saturate(1.3); backdrop-filter: blur(10px) saturate(1.3); box-shadow: inset 0 1px 0 #ffffff40, 0 4px 14px #0005; }
+.scenes > div { display: flex; }
+.scenes .sound { margin-left: 5px; }
+.scenes .sound::before { content: ""; position: absolute; top: 11px; bottom: 11px; margin-left: -7px; border-left: 1px solid #ffffff4d; }
 .scenes button { width: 44px; height: 42px; display: grid; place-content: center; padding: 0; color: #ffffffc7; border: 4px solid #0000; border-radius: 21px; background: #0000 padding-box; }
 .scenes button:hover { color: #fff; }
-.scenes button[aria-pressed="true"] { color: #fff; background-color: #ffffff47; }
+.scenes div button[aria-pressed="true"] { color: #fff; background-color: #ffffff47; }
 .scenes button:focus-visible { outline: 2px solid #fff; outline-offset: -2px; }
 .scenes svg { width: 19px; height: 19px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
-.scenes[aria-busy="true"] [aria-pressed="true"] svg { animation: wait 0.9s ease-in-out infinite alternate; }
+.scenes[aria-busy="true"] div [aria-pressed="true"] svg { animation: wait 0.9s ease-in-out infinite alternate; }
 @keyframes wait { to { opacity: 0.3; } }
 .scene-fade { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
 
+/* White text needs a backing against the pale morning sky */
+main[data-scene="winter"] .status::before, main[data-scene="winter"] .parody::before { content: ""; position: absolute; z-index: -1; inset: -3px -9px; border-radius: 13px; background: #1c2631a6; }
+main[data-scene="winter"] :is(.status, .parody) { z-index: 0; }
+main[data-scene="winter"] .status i { box-shadow: 0 0 0 1.5px #0006; }
+
 /* The shared display: a small frosted-glass player that also shows what people say. */
-.dock { position: absolute; left: 50%; bottom: calc(6px + env(safe-area-inset-bottom)); transform: translateX(-50%); width: min(372px, calc(100% - 24px)); }
+.dock { position: absolute; left: 50%; bottom: calc(24px + env(safe-area-inset-bottom)); transform: translateX(-50%); width: min(372px, calc(100% - 24px)); }
 .radio { display: flex; align-items: center; gap: 4px; height: 62px; padding: 0 9px 0 7px; border: 1px solid #ffffff4d; border-radius: 31px; background: linear-gradient(#ffffff24, #ffffff0f), #120d0a73; -webkit-backdrop-filter: blur(10px) saturate(1.3); backdrop-filter: blur(10px) saturate(1.3); box-shadow: inset 0 1px 0 #ffffff40, 0 8px 24px #0006; color: #fff; }
 .radio-disc { flex: 0 0 48px; height: 48px; }
 .radio[data-playing="true"] .radio-disc { animation: spin 6s linear infinite; }
@@ -59,11 +67,13 @@ button { font: inherit; color: #1b1206; background: #ffd166; border: 0; border-r
 .credit a:hover { text-decoration-color: #fff; }
 
 @media (orientation: portrait) {
-  .tv { right: auto; left: calc(50% - 100px); bottom: calc(102px + env(safe-area-inset-bottom)); width: 200px; }
+  .tv { right: auto; left: calc(50% - 100px); bottom: calc(120px + env(safe-area-inset-bottom)); width: 200px; }
   .scenes { right: 12px; top: calc(8px + env(safe-area-inset-top)); }
   .status { left: 14px; top: calc(10px + env(safe-area-inset-top)); }
   .parody { left: 14px; right: auto; top: calc(31px + env(safe-area-inset-top)); font-size: 11px; }
 }
+/* No room for the switch beside the label */
+@media (orientation: portrait) and (max-width: 440px) { .scenes { top: calc(56px + env(safe-area-inset-top)); } }
 /* The view slides up for the video here, which brings the stall's sign behind the label */
 @media (orientation: portrait) and (max-height: 760px) {
   main:has(.tv[data-on="true"]) .parody { left: 8px; padding: 0 6px; border-radius: 6px; background: #0e1430d9; }
@@ -72,12 +82,12 @@ button { font: inherit; color: #1b1206; background: #ffd166; border: 0; border-r
   .tv { width: 200px; bottom: calc(8px + env(safe-area-inset-bottom)); right: calc(8px + env(safe-area-inset-right)); }
   .scenes { top: calc(32px + env(safe-area-inset-top)); }
   .status, .parody { top: calc(8px + env(safe-area-inset-top)); }
-  .dock { bottom: env(safe-area-inset-bottom); width: 350px; }
+  .dock { bottom: calc(10px + env(safe-area-inset-bottom)); width: 350px; }
   .radio { height: 54px; }
   .radio-disc { flex-basis: 40px; height: 40px; }
   .radio-talk span { font-size: 14px; }
 }
-@media (prefers-reduced-motion: reduce) { .radio[data-playing="true"] .radio-disc { animation: none; } .tv { transition: none; } .scenes[aria-busy="true"] [aria-pressed="true"] svg { animation: none; opacity: 0.5; } }
+@media (prefers-reduced-motion: reduce) { .radio[data-playing="true"] .radio-disc { animation: none; } .tv { transition: none; } .scenes[aria-busy="true"] div [aria-pressed="true"] svg { animation: none; opacity: 0.5; } }
 
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 /* Keyboard route to each character: off screen until focused. */

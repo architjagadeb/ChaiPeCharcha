@@ -198,13 +198,13 @@ export function PlainStall({ mode, specs }: { mode: Mode; specs: Specs }) {
 
       {/* The customer's table and glass, set back so the radio display does not cover them */}
       <group position={[0, 0, phone ? 0.8 : 0.95]} scale={phone ? [0.75, 1, 0.75] : 1}>
-        <mesh position-y={0.42} castShadow receiveShadow>
+        <mesh position-y={0.59} castShadow receiveShadow>
           <cylinderGeometry args={[0.34, 0.34, 0.06, 28]} />
           <Mat color={WOOD} />
         </mesh>
-        <Box at={[0, 0.2, 0]} size={[0.1, 0.4, 0.1]} color={WOOD_DARK} />
-        <Glass at={[-0.1, 0.45, 0.05]} />
-        <Kulhad at={[0.12, 0.45, -0.04]} />
+        <Box at={[0, 0.28, 0]} size={[0.1, 0.56, 0.1]} color={WOOD_DARK} />
+        <Glass at={[-0.1, 0.62, 0.05]} />
+        <Kulhad at={[0.12, 0.62, -0.04]} />
       </group>
 
     </group>

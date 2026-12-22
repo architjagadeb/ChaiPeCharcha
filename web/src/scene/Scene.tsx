@@ -9,12 +9,13 @@ import { Character } from './Character'
 import { LOOKS, type Look, type SceneId } from '../config/scenes'
 import { Landscape } from './Landscape'
 import { ModelBoundary } from './ModelBoundary'
+import { SteamAmount } from './Steam'
 import { useStallMap, useStreetFiles, useTarp } from './streetFiles'
 import { Tapri } from './Tapri'
 
 /** Pixels to slide the view up on upright phones, so the video under the group does not cover the front two faces. */
 function liftFor(mode: Mode, height: number, videoOn: boolean) {
-  const videoTop = height - 304
+  const videoTop = height - 322
   return mode === 'portrait' && videoOn ? Math.max(0, height * 0.66 - videoTop) : 0
 }
 
@@ -152,13 +153,13 @@ function World({ scene, onScene, activeId, focusedId, reducedMotion, videoOn, tu
     ravi: USE_RAVI_MODEL && !raviFailed ? MODELS.ravi : undefined,
   }
   return (
-    <>
+    <SteamAmount value={look.steam}>
       <CameraRig mode={mode} reducedMotion={reducedMotion} videoOn={videoOn} />
       {loader}
       <color attach="background" args={[look.sky]} />
       <fog attach="fog" args={[look.sky, ...look.fog]} />
       <hemisphereLight args={look.ambient} />
-      <directionalLight position={[2.5, 5, 4]} color={look.key[0]} intensity={look.key[1]} castShadow
+      <directionalLight position={look.keyFrom} color={look.key[0]} intensity={look.key[1]} castShadow
         shadow-mapSize={[1024, 1024]} shadow-camera-left={-4} shadow-camera-right={4}
         shadow-camera-top={4} shadow-camera-bottom={-4} shadow-bias={-0.0005} shadow-normalBias={0.02} />
       <directionalLight position={[-4, 3, -1]} color={look.fill[0]} intensity={look.fill[1]} />
@@ -171,7 +172,7 @@ function World({ scene, onScene, activeId, focusedId, reducedMotion, videoOn, tu
           spec={specs[c.id]} onSpecError={() => ({ rahul: setRahulFailed, mamata: setMamataFailed, nirmala: setNirmalaFailed, gadkari: setGadkariFailed, ravi: setRaviFailed }[c.id] ?? setAkhileshFailed)(true)} />
       ))}
       <DebugProbe mode={mode} />
-    </>
+    </SteamAmount>
   )
 }
 

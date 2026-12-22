@@ -1,0 +1,39 @@
+import { useEffect, useRef, useState } from 'react'
+import { createAmbience } from '../audio/ambience'
+import type { SceneId } from '../config/scenes'
+
+const KEY = 'tapri-sound'
+const saved = () => { try { return localStorage.getItem(KEY) === 'on' } catch { return false } }
+
+/** Turns the street's sound on and off. Off until pressed; if it was on last time, it returns at the first tap or key. */
+export function SoundButton({ scene, music }: { scene: SceneId; music: boolean }) {
+  const [wanted, setWanted] = useState(saved)
+  // Browsers allow sound only after the visitor has touched the page
+  const [allowed, setAllowed] = useState(false)
+  const ambience = useRef<ReturnType<typeof createAmbience> | null>(null)
+  const on = wanted && allowed
+
+  useEffect(() => {
+    if (allowed) return
+    const allow = () => setAllowed(true)
+    window.addEventListener('pointerup', allow)
+    window.addEventListener('keydown', allow)
+    return () => { window.removeEventListener('pointerup', allow); window.removeEventListener('keydown', allow) }
+  }, [allowed])
+  useEffect(() => {
+    if (on) ambience.current ??= createAmbience()
+    ambience.current?.set({ on, scene, music })
+  }, [on, scene, music])
+  useEffect(() => () => { ambience.current?.close(); ambience.current = null }, [])
+
+  const toggle = () => {
+    setAllowed(true)
+    setWanted(!wanted)
+    try { localStorage.setItem(KEY, wanted ? 'off' : 'on') } catch { /* private browsing: just not remembered */ }
+  }
+  return (
+    <button type="button" className="sound" aria-label="Street sound" title="Street sound" aria-pressed={wanted} onClick={toggle}>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d={`M4 9.5v5h3.5L12 18.5V5.5L7.5 9.5z${wanted ? 'M15.5 9a4 4 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11' : 'M16 9.5l5 5M21 9.5l-5 5'}`} /></svg>
+    </button>
+  )
+}

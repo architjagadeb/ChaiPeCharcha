@@ -1,6 +1,6 @@
 """Bakes the street's lighting and writes web/public/street/. Run: blender -b --factory-startup -P bake.py
 Add `-- --trees` to redo only the trees, wires and scooter (about a minute), `-- --people` for those and the people, or `-- --fast` for a rough trial.
-Add `--rain` to any of these for the rainy evening: it writes only pictures and leaf colours, for the same shapes.
+Add `--rain` or `--winter` to any of these for the rainy evening or winter morning: it writes only pictures and leaf colours, for the same shapes.
 `-- --stall desktop` (or portrait) bakes that layout's stall, and the paving with the stall's shadows on it."""
 import bpy, os, sys, math, time, json, struct, numpy as np
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -8,14 +8,14 @@ import street, stall; from geo import group
 from mathutils import Vector as V
 OUT = os.path.abspath(os.path.join(os.path.dirname(__file__), '../../web/public/street')); os.makedirs(OUT, exist_ok=True)
 FAST = '--fast' in sys.argv; PEOPLE = '--people' in sys.argv; TREES = PEOPLE or '--trees' in sys.argv; STALL = sys.argv[sys.argv.index('--stall') + 1] if '--stall' in sys.argv else ''
-RAIN = '--rain' in sys.argv; TEX = OUT + '/rain' if RAIN else OUT; os.makedirs(TEX, exist_ok=True)
+LOOK = next((k for k in ('rain', 'winter') if '--' + k in sys.argv), ''); RAIN = LOOK == 'rain'; TEX = f'{OUT}/{LOOK}' if LOOK else OUT; os.makedirs(TEX, exist_ok=True)
 SIZES = {'ground': (4096, 3298), 'road': (4096, 2048), 'shops': (4096, 4096), 'props': (4096, 4096), 'people': (2048, 2048)}
 if STALL: SIZES = {'ground': SIZES['ground'], 'stall': (4096, 4096)}
 if STALL and RAIN: SIZES['tarp'] = (2048, 2048)
 if not STALL: del SIZES['ground']   # the paving is baked with each stall; only its shape is exported here
 SAMPLES = 24 if FAST else 96
 t0 = time.time(); log = lambda *a: print('BAKE', round(time.time() - t0), *a, flush=True)
-street.MODE = 'rain' if RAIN else 'night'; street.build(proxy=not STALL); STALL and stall.build(STALL); street.camera(STALL == 'portrait'); street.cycles(SAMPLES); sc = bpy.context.scene
+street.MODE = LOOK or 'night'; street.build(proxy=not STALL); STALL and stall.build(STALL); street.camera(STALL == 'portrait'); street.cycles(SAMPLES); sc = bpy.context.scene
 sc.view_settings.view_transform = 'AgX'; sc.view_settings.exposure = .6
 # Every place the web camera can be: both layouts, with their pointer drift
 CAMS = [V((x, y, z)) for y, z in ((-6.6, 2.1), (-6.7, 3.6)) for x in (-.2, .2) for z in (z - .1, z + .1) if not STALL or (y == -6.7) == (STALL == 'portrait')]
@@ -77,7 +77,7 @@ def pair(a, b):
     return out
 def site_glb():
     b = open(GLB, 'rb').read(); n = struct.unpack('<I', b[12:16])[0]; return Glb(json.loads(b[20:20 + n]), b[28 + n:])
-SITE = site_glb() if RAIN else None
+SITE = site_glb() if LOOK else None
 def site_uv(o):
     """Gives the faces the same places on the picture as on the site, whatever order Blender built them in. Returns the faces the site has."""
     me = o.data; name = o.name; nd = SITE.node(name); me.calc_loop_triangles(); T = len(me.loop_triangles); tv = np.empty(T * 3, np.int32); tl = tv.copy(); tp = np.empty(T, np.int32)
@@ -94,11 +94,11 @@ def plan_uv(o):
 if not STALL and not TREES: plan_uv(obs['ground']); vis['ground'] = seen(obs['ground'])
 for name, (w, h) in ({k: v for k, v in SIZES.items() if not TREES or (PEOPLE and k == 'people')}).items():
     o = obs[name]; bpy.ops.object.select_all(action='DESELECT'); o.select_set(True); bpy.context.view_layer.objects.active = o; me = o.data
-    me.uv_layers.new(name='bake'); me.uv_layers.active = me.uv_layers['bake']; ok = vis[name] = np.ones(len(me.polygons), bool) if RAIN else uncovered(o, seen(o)) if name == 'stall' else seen(o)   # moving arms uncover what is behind them
-    if name == 'people' and not RAIN: ok |= may_show(o)
+    me.uv_layers.new(name='bake'); me.uv_layers.active = me.uv_layers['bake']; ok = vis[name] = np.ones(len(me.polygons), bool) if LOOK else uncovered(o, seen(o)) if name == 'stall' else seen(o)   # moving arms uncover what is behind them
+    if name == 'people' and not LOOK: ok |= may_show(o)
     me.uv_layers['bake'].uv.foreach_set('vector', np.full(len(me.loops) * 2, -2., np.float32))
     if name == 'ground': me.uv_layers.remove(me.uv_layers['bake']); plan_uv(o); me.uv_layers.active = me.uv_layers['bake']
-    elif RAIN and name != 'tarp': ok = vis[name] = site_uv(o)
+    elif LOOK and name != 'tarp': ok = vis[name] = site_uv(o)
     else:
         me.polygons.foreach_set('select', ok); bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_mode(type='FACE')
         bpy.ops.uv.smart_project(angle_limit=math.radians(60), island_margin=0, area_weight=0, correct_aspect=True)
@@ -124,8 +124,9 @@ def vertex_bake(o):
     im = bpy.data.images.new('vc', side, side, float_buffer=True); im.pixels.foreach_set(buf); s = sc.render.image_settings; s.file_format = 'PNG'; s.color_mode = 'RGBA'; tmp = bpy.app.tempdir + o.name + '.png'; im.save_render(tmp, scene=sc)
     im2 = bpy.data.images.load(tmp); im2.colorspace_settings.name = 'Non-Color'; d = np.empty(side * side * 4, np.float32); im2.pixels.foreach_get(d)
     d = np.round(d[:n * 4].reshape(-1, 4) * 255).astype(np.uint8); d[:, 3] = 255; log(o.name, 'baked'); return d
-if STALL: del obs['ground']
-if STALL and RAIN: obs = {'tarp': obs['tarp']}   # the one shape that only the rain has
+if STALL:
+    del obs['ground']
+    if LOOK: obs = {'tarp': obs['tarp']} if RAIN else {}   # the one shape that only the rain has
 else:
     colours = {'foliage': vertex_bake(obs['foliage'])}; leaf_col = vertex_bake(leaves)
     street.scooter(); obs['scooter'] = sco = join(['scooter'], 'scooter'); sco.location = (0, 6.9, .06)   # on the road, with soft light from both sides
@@ -182,7 +183,7 @@ if not STALL:
     node('leaves', dict(POSITION=pos, COLOR_0=acc(lc, 'VEC4', 5121, 34962, True), _TURN=acc(np.round(quat * 127).astype(np.int8), 'VEC4', 5120, 34962, True)), mid, half, mode=0); log(len(size), 'leaves')
 while len(blob) % 4: blob.append(0)
 G['buffers'] = [dict(byteLength=len(blob))]; j = json.dumps(G, separators=(',', ':')).encode(); j += b' ' * (-len(j) % 4)
-if RAIN:   # the shapes are already on the site: write just the new colours, in the site's order
+if LOOK:   # the shapes are already on the site: write just the new colours, in the site's order
     if not STALL:
         new = Glb(G, blob); out = []
         for k in ('foliage', 'scooter'):
@@ -192,5 +193,5 @@ if RAIN:   # the shapes are already on the site: write just the new colours, in 
         rows = lambda g: np.column_stack([g.get('leaves', 'POSITION')[:, :3], g.get('leaves', '_TURN'), g.get('leaves', 'COLOR_0')[:, 3]]).astype(np.int64); to = pair(rows(SITE), rows(new))
         if (to < 0).any(): raise SystemExit(f'BAKE leaves: {(to < 0).sum()} have changed. Bake the night street again first.')
         out.append(new.get('leaves', 'COLOR_0')[to, :3]); log('leaves fit'); open(f'{TEX}/colours.bin', 'wb').write(np.concatenate(out).tobytes())
-if STALL or not RAIN: open(f'{TEX}/tarp_{STALL}.glb' if RAIN else GLB, 'wb').write(struct.pack('<III', 0x46546C67, 2, 28 + len(j) + len(blob)) + struct.pack('<II', len(j), 0x4E4F534A) + j + struct.pack('<II', len(blob), 0x004E4942) + blob)
+if not LOOK or (STALL and RAIN): open(f'{TEX}/tarp_{STALL}.glb' if RAIN else GLB, 'wb').write(struct.pack('<III', 0x46546C67, 2, 28 + len(j) + len(blob)) + struct.pack('<II', len(j), 0x4E4F534A) + j + struct.pack('<II', len(blob), 0x004E4942) + blob)
 log('done', {f: os.path.getsize(f'{TEX}/{f}') // 1024 for f in sorted(os.listdir(TEX)) if '.' in f})

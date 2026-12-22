@@ -1,6 +1,6 @@
 import type { Mode } from './layout'
 
-export type SceneId = 'night' | 'rain'
+export type SceneId = 'night' | 'rain' | 'winter'
 
 /** One time of day. The street's own light is baked into pictures, so the lights here only fall on the characters. */
 export interface Look {
@@ -20,16 +20,31 @@ export interface Look {
   /** How far the leaves blow. */
   wind: number
   rain: boolean
+  /** The street and stall lamps are lit. */
+  lamps: boolean
+  /** Morning mist: drifting sheets of it, a pale sun in the sky, and leaves that fade with distance. */
+  mist: boolean
+  /** Where the characters' main light comes from. It should match the baked light. */
+  keyFrom: [x: number, y: number, z: number]
+  /** How much steam rises from the kettle. */
+  steam: number
 }
 
 export const LOOKS: Record<SceneId, Look> = {
   night: {
     id: 'night', label: 'Late night', folder: '', recolour: false, sky: '#0e1430', fog: [11, 38],
     ambient: ['#7f97d9', '#3b2418', 0.85], key: ['#ffd9ae', 1.5], fill: ['#5d7fe0', 0.9], haze: 1, wind: 1, rain: false,
+    lamps: true, mist: false, keyFrom: [2.5, 5, 4], steam: 1,
   },
   rain: {
     id: 'rain', label: 'Rainy evening', folder: 'rain/', recolour: true, sky: '#3a4a60', fog: [11, 46],
     ambient: ['#9db4d6', '#2c2a2b', 1.15], key: ['#ffdcb8', 0.95], fill: ['#7d9fdc', 1.2], haze: 1.35, wind: 1.7, rain: true,
+    lamps: true, mist: false, keyFrom: [2.5, 5, 4], steam: 1,
+  },
+  winter: {
+    id: 'winter', label: 'Winter morning', folder: 'winter/', recolour: true, sky: '#cfd8de', fog: [8, 33],
+    ambient: ['#d5e2f2', '#8a7464', 1.4], key: ['#ffd6a6', 2.3], fill: ['#b7cdf0', 0.7], haze: 1, wind: 0.35, rain: false,
+    lamps: false, mist: true, keyFrom: [-6, 3.2, 3.4], steam: 1.9,
   },
 }
 

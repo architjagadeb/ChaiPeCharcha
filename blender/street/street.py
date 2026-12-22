@@ -139,7 +139,7 @@ def poles():
             e = R.uniform(a, b); tube('wires', m.gloss((.01, .01, .01), .6), [(a + (e - a) * t, 9.5 + (FRONT - 9.6) * t, 5.3 - 1.4 * t - .5 * 4 * t * (1 - t)) for t in [j / 9 for j in range(10)]], .008, 4)
     for x in (-9.3, 6.3):   # sodium street lamps
         cyl('props', m.paint((.2, .21, .2), .5), (x, 9.45, 0), (x, 9.45, 5.6), .07, .05); tube('props', m.paint((.2, .21, .2), .5), [(x, 9.45, 5.6), (x, 9.2, 5.95), (x, 8.3, 6.1)], .035, 8)
-        box('props', m.gloss((.2, .2, .2), .4), (x, 8.1, 6.08), (.22, .55, .1), .03); box('props', m.glow(WARM, 40), (x, 8.1, 6.02), (.15, .42, .02)); spot((x, 8.1, 5.98), (x, 7.6, 0), 2900 if MODE == 'rain' else 4200, WARM, 2.7, .12)
+        box('props', m.gloss((.2, .2, .2), .4), (x, 8.1, 6.08), (.22, .55, .1), .03); box('props', m.glow((.8, .78, .7), .25) if MODE == 'winter' else m.glow(WARM, 40), (x, 8.1, 6.02), (.15, .42, .02)); spot((x, 8.1, 5.98), (x, 7.6, 0), {'rain': 2900, 'winter': 0}.get(MODE, 4200), WARM, 2.7, .12)
 
 def rickshaw(loc, yaw):
     S = 'props'; M = Matrix.Translation(loc) @ Euler((0, 0, yaw)).to_matrix().to_4x4()
@@ -262,12 +262,18 @@ def area(loc, size, power, col, rot): o, d = light('AREA', loc, power, col); d.s
 def spot(loc, to, power, col, angle, size=.03): o, d = light('SPOT', loc, power, col); d.spot_size = angle; d.spot_blend = .8; d.shadow_soft_size = size; o.rotation_euler = (V(to) - V(loc)).to_track_quat('-Z', 'Y').to_euler()
 def point(loc, power, col, size): o, d = light('POINT', loc, power, col); d.shadow_soft_size = size
 
-MODE = 'night'   # or 'rain'
+MODE = 'night'   # or 'rain' or 'winter'
 def lights():
+    if MODE == 'winter': return morning()
     rain = MODE == 'rain'; w = bpy.data.worlds.new('w'); bpy.context.scene.world = w; w.use_nodes = True; b = w.node_tree.nodes['Background']; b.inputs[0].default_value = (.13, .22, .4, 1) if rain else (.09, .15, .36, 1); b.inputs[1].default_value = .8 if rain else .11
     o, d = light('SUN', (0, 0, 9), .05 if rain else .16, (.5, .64, 1)); d.angle = 1.2 if rain else .05; o.rotation_euler = (math.radians(50), math.radians(18), math.radians(30))
     spot((-2.88, 1.6, 2.8), (-3.0, 1.4, 0), 210, (.72, .84, 1), 2.7, .09)              # the lamp beside the stall
     point((.62, .75, 2.25), 42 if rain else 95, (1, .62, .28), .07); point((0, -1.2, 2.5 if rain else 2.9), 14 if rain else 60, (1, .7, .42), .5)   # stall bulb and its spill
+def morning():
+    """Low, pale winter sun from the left, along the street, and a wide white sky."""
+    w = bpy.data.worlds.new('w'); bpy.context.scene.world = w; w.use_nodes = True; b = w.node_tree.nodes['Background']; b.inputs[0].default_value = (.5, .66, .95, 1); b.inputs[1].default_value = .52
+    o, d = light('SUN', (0, 0, 9), 7.5, (1, .73, .47)); d.angle = .06; o.rotation_euler = V((1, .5, -.4)).to_track_quat('-Z', 'Y').to_euler()
+    point((.62, .75, 2.25), 40, (1, .62, .28), .07)   # the stall's bulb is still on
 def stall_proxy():
     """Stands in for the web scene's stall so it casts shade here. Never exported."""
     for c, s in [((0, 2.45, 1.65), (3.5, .06, 2.5)), ((0, 1.9, 3.15), (3.9, 1.1, .07))]:
