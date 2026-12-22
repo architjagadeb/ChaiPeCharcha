@@ -58,8 +58,8 @@ export const CHARACTERS: Character[] = [
       skin: '#c98d62', hair: 'swept', hairColor: '#17120f', top: '#d9a21b', legs: '#efe7d8',
       build: 1, headShape: [0.96, 1.05, 0.96], moustache: true,
     },
-    desktop: { head: [-1.35, 1.28, -0.95] },
-    portrait: { head: [-0.72, 1.45, -1.15] },
+    desktop: { head: [-1.43, 1.28, -0.83] },
+    portrait: { head: [-0.8, 1.45, -0.91] },
   },
   {
     id: 'nirmala',
@@ -94,8 +94,8 @@ export const CHARACTERS: Character[] = [
       skin: '#c68a60', hair: 'short', hairColor: '#1b1512', top: '#f2eee4', legs: '#f2eee4',
       build: 1.02, headShape: [1, 1, 0.97], moustache: true, jacket: '#2b2b33', cap: '#c3262b',
     },
-    desktop: { head: [1.35, 1.28, -0.95] },
-    portrait: { head: [0.72, 1.45, -1.15] },
+    desktop: { head: [1.43, 1.28, -0.83] },
+    portrait: { head: [0.8, 1.45, -0.91] },
   },
   {
     id: 'mamata',

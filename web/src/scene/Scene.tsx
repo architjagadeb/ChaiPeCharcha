@@ -3,7 +3,7 @@ import { useEffect, useLayoutEffect, useMemo, useState } from 'react'
 import { MathUtils, PerspectiveCamera, Vector3 } from 'three'
 import { CHARACTERS } from '../config/characters'
 import { MODELS } from '../config/models'
-import { USE_AKHILESH_MODEL, USE_MAMATA_MODEL, USE_MODI_MODEL, USE_NIRMALA_MODEL, USE_RAHUL_MODEL } from '../config/flags'
+import { USE_AKHILESH_MODEL, USE_GADKARI_MODEL, USE_MAMATA_MODEL, USE_MODI_MODEL, USE_NIRMALA_MODEL, USE_RAHUL_MODEL, USE_RAVI_MODEL } from '../config/flags'
 import { fovFor, LAYOUTS, modeFor, type Mode } from '../config/layout'
 import { Character } from './Character'
 import { Tapri } from './Tapri'
@@ -73,11 +73,15 @@ function World({ activeId, focusedId, reducedMotion, turn, onSelect }: Omit<Prop
   const [rahulFailed, setRahulFailed] = useState(false)
   const [mamataFailed, setMamataFailed] = useState(false)
   const [nirmalaFailed, setNirmalaFailed] = useState(false)
+  const [gadkariFailed, setGadkariFailed] = useState(false)
+  const [raviFailed, setRaviFailed] = useState(false)
   const specs: Record<string, typeof MODELS[string] | undefined> = {
     akhilesh: USE_AKHILESH_MODEL && !akhileshFailed ? MODELS.akhilesh : undefined,
     rahul: USE_RAHUL_MODEL && !rahulFailed ? MODELS.rahul : undefined,
     mamata: USE_MAMATA_MODEL && !mamataFailed ? MODELS.mamata : undefined,
     nirmala: USE_NIRMALA_MODEL && !nirmalaFailed ? MODELS.nirmala : undefined,
+    gadkari: USE_GADKARI_MODEL && !gadkariFailed ? MODELS.gadkari : undefined,
+    ravi: USE_RAVI_MODEL && !raviFailed ? MODELS.ravi : undefined,
   }
   return (
     <>
@@ -92,7 +96,7 @@ function World({ activeId, focusedId, reducedMotion, turn, onSelect }: Omit<Prop
         <Character key={c.id} data={c} index={i} mode={mode} active={activeId === c.id}
           turn={turn} focused={focusedId === c.id} reducedMotion={reducedMotion} onSelect={onSelect}
           useModel={modiModel} onModelError={() => setModelFailed(true)}
-          spec={specs[c.id]} onSpecError={() => ({ rahul: setRahulFailed, mamata: setMamataFailed, nirmala: setNirmalaFailed }[c.id] ?? setAkhileshFailed)(true)} />
+          spec={specs[c.id]} onSpecError={() => ({ rahul: setRahulFailed, mamata: setMamataFailed, nirmala: setNirmalaFailed, gadkari: setGadkariFailed, ravi: setRaviFailed }[c.id] ?? setAkhileshFailed)(true)} />
       ))}
       <DebugProbe mode={mode} />
     </>

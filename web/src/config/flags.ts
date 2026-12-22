@@ -12,3 +12,9 @@ export const USE_MAMATA_MODEL = true
 
 /** true: Nirmala is the rigged model. false: the original placeholder. */
 export const USE_NIRMALA_MODEL = true
+
+/** true: Gadkari is the rigged model. false: the original placeholder. */
+export const USE_GADKARI_MODEL = true
+
+/** true: Ravi is the rigged model. false: the original placeholder. */
+export const USE_RAVI_MODEL = true
