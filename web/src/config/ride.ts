@@ -7,6 +7,8 @@ export interface Stop {
   name: string
   place: string
   story: string
+  /** The city's song: a label's or artist's own YouTube upload, and the second its best part starts at. */
+  song: { id: string; from: number; title: string }
   /** The air at this stop. The ride blends from one to the next. */
   sky: string
   horizon: string
@@ -23,36 +25,43 @@ export const STOPS: Stop[] = [
   {
     id: 'srinagar', name: 'Srinagar', place: 'Dal Lake',
     story: 'Dal Lake jam gayi, par bayaanbaazi garam hai. Neta photo kheench ke chale gaye, shikara wala wahin hai.',
+    song: { id: 'vz2vQBtFbb8', from: 12, title: 'Bumbro Bumbro' },
     sky: '#5f9bd6', horizon: '#d3e4f0', light: '#eef4ff', ground: '#e3e9ef', fog: [30, 128], sun: [-0.6, 0.5, -0.6], glow: '#fff3d6',
   },
   {
     id: 'delhi', name: 'Delhi', place: 'India Gate',
     story: 'Yahan do cheezein saaf nahi hoti: hawa aur neeyat. Committee bani thi, report smog mein kho gayi.',
+    song: { id: 'sPkthMfeWMY', from: 130, title: 'Dilli-6' },
     sky: '#a39c8c', horizon: '#c9bda3', light: '#e6d8bd', ground: '#8f8a62', fog: [14, 140], sun: [0.35, 0.3, -0.9], glow: '#ffc98a',
   },
   {
     id: 'lucknow', name: 'Lucknow', place: 'Rumi Darwaza',
     story: 'Yahan taana bhi "aap" laga ke dete hain. Sarkar naam badalti rehti hai, gaddhe apni jagah pe kaayam hain.',
+    song: { id: 'plUxChXs3w8', from: 63, title: 'Kajra Re' },
     sky: '#6fa8d8', horizon: '#f1dcb4', light: '#fff0d2', ground: '#b09a6c', fog: [35, 150], sun: [-0.5, 0.45, -0.7], glow: '#ffe2a0',
   },
   {
     id: 'kolkata', name: 'Kolkata', place: 'Howrah Bridge',
     story: 'Do log mile toh adda, chaar mile toh michhil. Kaam kal hoga, aaj khela hai.',
+    song: { id: 'SD4Z8dlZPd8', from: 42, title: 'Genda Phool' },
     sky: '#7d93a8', horizon: '#c3ced4', light: '#d3dce2', ground: '#7f8660', fog: [30, 150], sun: [0.4, 0.5, -0.7], glow: '#e8eef2',
   },
   {
     id: 'mumbai', name: 'Mumbai', place: 'Marine Drive',
     story: 'Local mein seat milna mushkil, party badalna aasaan. Subah ek gut, shaam ko doosra, platform wahi.',
+    song: { id: 'v394f7XxOzQ', from: 0, title: 'Vaat Majhi Baghtoy Rickshawala' },
     sky: '#6c86b8', horizon: '#f3c3a2', light: '#ffe3cc', ground: '#a3937e', fog: [35, 165], sun: [-0.75, 0.2, -0.65], glow: '#ffc58c',
   },
   {
     id: 'bengaluru', name: 'Bengaluru', place: 'Vidhana Soudha',
     story: 'Traffic itna slow hai ki MLA resort pahunche, usse pehle sarkar gir gayi.',
+    song: { id: 'TnyWMhSqyjY', from: 72, title: 'Salaam Rocky Bhai' },
     sky: '#6f8597', horizon: '#c2cfcd', light: '#dde4dc', ground: '#6f8a4c', fog: [30, 160], sun: [0.5, 0.5, -0.7], glow: '#f2f0dc',
   },
   {
     id: 'kanyakumari', name: 'Kanyakumari', place: 'Teen samundar',
     story: 'Desh yahan khatam hota hai, vaade nahi. Teen samundar mil gaye, teen partiyan nahi mili.',
+    song: { id: 'fRD_3vJagxk', from: 163, title: 'Vaathi Coming' },
     sky: '#4b5c9c', horizon: '#ff9f5e', light: '#ffcfa3', ground: '#d2ad7c', fog: [45, 230], sun: [-0.3, 0.085, -0.95], glow: '#ffdf8e',
   },
 ]

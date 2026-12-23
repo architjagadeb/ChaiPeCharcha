@@ -13,7 +13,9 @@ import { RideCard } from './ui/RideCard'
 import { SceneSwitch } from './ui/SceneSwitch'
 import { SoundButton } from './ui/SoundButton'
 import { Status } from './ui/Status'
+import { loadApi } from './ui/useRadio'
 import { useRide } from './ui/useRide'
+import { wantsSongs } from './ui/useRideSong'
 
 // Three.js is split out so the loading screen paints first.
 const Scene = lazy(() => import('./scene/Scene'))
@@ -53,6 +55,7 @@ export default function App() {
   const [chatter, setChatter] = useState<{ name: string; line: string } | null>(null)
   const [focusedId, setFocusedId] = useState<string | null>(null)
   const [videoOn, setVideoOn] = useState(false)
+  const [songOn, setSongOn] = useState(false)
   // The dog answers on the radio, unless a song or a person has it
   const [pets, setPets] = useState(0)
   const lastBark = useRef<string>(undefined)
@@ -79,6 +82,7 @@ export default function App() {
     byKey.current = document.activeElement === autoButton.current
     if (waking) return setOff()
     void import('./scene/Ride').then((m) => m.fetchAhead(), () => {})
+    if (wantsSongs()) void loadApi().catch(() => {})
     setHasRidden(true)
     setSpeech(null)
     setChatter({ name: DRIVER.name, line: DRIVER.start })
@@ -172,7 +176,7 @@ export default function App() {
           <>
             <Status />
             <SceneSwitch scene={scene} loading={scene !== shown} onChange={setScene}>
-              <SoundButton scene={shown} music={videoOn} riding={riding} />
+              <SoundButton scene={shown} music={videoOn || songOn} riding={riding} />
             </SceneSwitch>
             <nav aria-label="People at the tapri">
               {CHARACTERS.map((c) => (
@@ -189,7 +193,7 @@ export default function App() {
             <Radio speech={speaker && speech ? { name: speaker.name, line: speech.line } : null} chatter={videoOn ? null : chatter} hint={!hasPicked ? 'Tap anyone to talk' : !hasRead ? 'Akhbaar table pe rakha hai' : !hasRidden && window.innerWidth >= window.innerHeight ? 'Auto wale ko jagao, ghoomne chalo' : null} quiet={riding} onScreen={setVideoOn} />
             {reading && <Akhbaar onClose={closePaper} />}
             <div className="ride-dusk" data-on={waking === 'going'} />
-            {ride && <RideCard ride={ride} onNext={next} onSkip={skip} onAgain={again} onLeave={leave} />}
+            {ride && <RideCard ride={ride} onNext={next} onSkip={skip} onAgain={again} onLeave={leave} onSound={setSongOn} />}
           </>
         )}
       </ErrorBoundary>

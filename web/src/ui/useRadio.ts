@@ -5,6 +5,7 @@ import { describe, PLAYLIST } from '../config/radio'
 export interface Player {
   playVideo(): void
   pauseVideo(): void
+  loadVideoById(video: { videoId: string; startSeconds: number }): void
   nextVideo(): void
   previousVideo(): void
   setLoop(on: boolean): void
