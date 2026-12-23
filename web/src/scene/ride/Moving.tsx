@@ -1,6 +1,6 @@
 import { useFrame } from '@react-three/fiber'
 import { useEffect, useMemo, useRef } from 'react'
-import { BufferAttribute, BufferGeometry, CanvasTexture, DoubleSide, Euler, InstancedMesh, MathUtils, Matrix4, Mesh, MeshBasicMaterial, Points, PointsMaterial, Quaternion, Vector3, type Group } from 'three'
+import { BufferAttribute, BufferGeometry, CanvasTexture, DoubleSide, Euler, Group, InstancedMesh, MathUtils, Matrix4, Mesh, MeshBasicMaterial, Points, PointsMaterial, Quaternion, Vector3 } from 'three'
 import { EXIT, stopAt, STOPS, type City, type Stop } from '../../config/ride'
 import { useShape, useSharedMap } from './files'
 import { fall, inside, way } from './way'
@@ -23,12 +23,14 @@ function softBlot() {
 }
 
 const LOOP = 236, SPEED = 6.8
-const SIZE = { erick: [1.7, 3.6], rick: [1.9, 3.4], car: [2.1, 4.8], cab: [2.1, 4.8], bus: [3.1, 9.8] }
+const SIZE = { erick: [1.7, 3.6], rick: [1.9, 3.4], car: [2.1, 4.8], cab: [2.1, 4.8], bus: [3.1, 9.8], tonga: [2, 5.6] }
+/** The hips of the tonga's horse, as in blender/ride/tonga.py, and when each leg steps in a trot: the diagonal pairs together. */
+const HIP = 1.08, LEGS = [[-0.15, 1.75, 0], [0.15, 1.75, PI], [-0.16, 0.62, PI], [0.16, 0.62, 0]]
 
 /** Comes the other way in the far lane, out of one tunnel and into the other. */
 export function Traffic({ i, city, still }: { i: number; city: City; still: boolean }) {
   const map = useSharedMap('moving'), models = useShape('moving')
-  const { rides, material } = useMemo(() => {
+  const { rides, legs, material } = useMemo(() => {
     const material = new MeshBasicMaterial({ map, side: DoubleSide, toneMapped: false, color: city.tint })
     const rides = city.traffic.map(([kind]) => {
       const source = models.getObjectByName(kind) as Mesh, mesh = new Mesh(source.geometry, material)
@@ -36,8 +38,18 @@ export function Traffic({ i, city, still }: { i: number; city: City; still: bool
       mesh.scale.copy(source.scale)
       return mesh
     })
-    return { rides, material }
+    const leg = models.getObjectByName('leg') as Mesh
+    const legs = city.traffic.map(([kind]) => kind !== 'tonga' ? [] : LEGS.map(([x, y]) => {
+      const hip = new Group(), mesh = new Mesh(leg.geometry, material)
+      mesh.position.copy(leg.position).setY(leg.position.y - HIP)
+      mesh.scale.copy(leg.scale)
+      hip.position.set(x, HIP, -y)
+      hip.add(mesh)
+      return hip
+    }))
+    return { rides, legs, material }
   }, [models, map, city])
+  useEffect(() => () => material.dispose(), [material])
   const group = useRef<Group>(null)
   useFrame(({ clock }) => {
     group.current!.children.forEach((g, k) => {
@@ -47,6 +59,7 @@ export function Traffic({ i, city, still }: { i: number; city: City; still: bool
       // It heads this way, so what falls away ahead of us is a climb for it
       g.rotation.set(Math.atan(fall(i, ahead + 1) - y), PI, 0)
       g.children[0].position.y = still ? 0 : 0.012 * sin(clock.elapsedTime * 11 + k * 2)
+      if (!still) legs[k].forEach((hip, n) => { hip.rotation.x = 0.5 * sin(clock.elapsedTime * 11 + LEGS[n][2]) })
       g.visible = Math.abs(stopAt(i) + ahead - way.d) < 170
     })
     material.color.set(city.tint).multiplyScalar(1 - 0.3 * inside(way.d))
@@ -57,7 +70,7 @@ export function Traffic({ i, city, still }: { i: number; city: City; still: bool
         const [w, l] = SIZE[city.traffic[k][0]]
         return (
           <group key={k}>
-            <group><primitive object={ride} /></group>
+            <group><primitive object={ride} />{legs[k].map((hip) => <primitive key={hip.uuid} object={hip} />)}</group>
             <mesh rotation-x={-PI / 2} position-y={0.03} scale={[w * 1.25, l * 1.2, 1]}>
               <planeGeometry /><meshBasicMaterial map={softBlot()} color="#000000" transparent opacity={0.6} depthWrite={false} toneMapped={false} />
             </mesh>
@@ -119,6 +132,55 @@ export function Birds({ i, ground, sky, tint }: { i: number; tint: string } & No
     meshes.forEach((m) => { m.instanceMatrix.needsUpdate = true })
   })
   return <>{meshes.map((m) => <primitive key={m.uuid} object={m} />)}</>
+}
+
+const PAPER = ['#d8322a', '#f4c22b', '#1d7f9c', '#e9e4d6', '#7a2a86', '#2f8f46', '#ef7a1a']
+/** Paper kites that dart about over the roofs, each with a short tail. */
+export function Kites({ still }: { still: boolean }) {
+  const { shape, material } = useMemo(() => {
+    const shape = new BufferGeometry()
+    const [top, left, low, right] = [[0, 0.62], [-0.56, 0], [0, -0.7], [0.56, 0]]
+    const flat = [top, left, low, top, low, right, [-0.05, -0.66], [-0.2, -0.95], [0.2, -0.95]].flatMap(([x, y]) => [x, y, 0.09 * Math.abs(x)])
+    shape.setAttribute('position', new BufferAttribute(new Float32Array(flat), 3))
+    // One half in the shade
+    shape.setAttribute('color', new BufferAttribute(new Float32Array([1, 1, 1, 0.72, 0.72, 0.72, 0.4, 0.4, 0.4].flatMap((c) => [c, c, c])), 3))
+    return { shape, material: PAPER.map((color) => new MeshBasicMaterial({ color, vertexColors: true, side: DoubleSide, toneMapped: false, fog: false })) }
+  }, [])
+  useEffect(() => () => { shape.dispose(); material.forEach((m) => m.dispose()) }, [shape, material])
+  const group = useRef<Group>(null)
+  useFrame(({ clock }) => {
+    const t = still ? 0 : clock.elapsedTime
+    group.current!.children.forEach((g, k) => {
+      const p = k * 2.399, side = k % 2 ? 1 : -1, dive = sin(t * 0.37 + p) ** 9
+      const x = side * (9 + (k * 5.3) % 22) + 3 * sin(t * 0.31 + p) + 1.2 * sin(t * 1.13 + p)
+      const y = 19 + (k * 3.7) % 13 + 1.6 * sin(t * 0.43 + p * 2) - 4 * Math.abs(dive)
+      g.position.set(x, y, -(14 + (k * 11.7) % 62))
+      g.rotation.set(0.35 + 0.15 * sin(t * 0.9 + p), 0.25 * sin(t * 0.5 + p), 0.5 * sin(t * 0.7 + p) + 0.12 * sin(t * 5 + p) + 2.2 * dive)
+    })
+  })
+  return <group ref={group}>{Array.from({ length: 11 }, (_, k) => <mesh key={k} geometry={shape} material={material[k % PAPER.length]} scale={1.15 + (k % 3) * 0.2} />)}</group>
+}
+
+const PUFFS = 12
+/** Smoke curling up from a grill or a stove. */
+export function Smoke({ list }: { list: NonNullable<City['smoke']> }) {
+  const group = useRef<Group>(null)
+  useFrame(({ clock }) => {
+    group.current!.children.forEach((g, k) => {
+      const [x, height, ahead] = list[Math.floor(k / PUFFS)]
+      const age = (clock.elapsedTime * 0.3 + (k % PUFFS) / PUFFS) % 1, p = k * 2.4
+      g.position.set(x + 0.6 * age * age + 0.12 * sin(clock.elapsedTime * 0.8 + p + age * 4) * age, height + 2.3 * age, -ahead + 0.1 * sin(p))
+      g.scale.setScalar(0.28 + 1.25 * age)
+      ;((g as Mesh).material as MeshBasicMaterial).opacity = 0.9 * Math.min(1, age * 8) * (1 - age) ** 0.85
+    })
+  })
+  return (
+    <group ref={group}>
+      {Array.from({ length: list.length * PUFFS }, (_, k) => (
+        <mesh key={k}><planeGeometry /><meshBasicMaterial map={softBlot()} color="#ffffff" transparent depthWrite={false} toneMapped={false} /></mesh>
+      ))}
+    </group>
+  )
 }
 
 const LAKE_LOOP = 170

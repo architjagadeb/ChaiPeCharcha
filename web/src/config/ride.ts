@@ -14,12 +14,15 @@ export interface City {
   tint: string
   wind: number
   /** Traffic coming the other way: what, and how far round its loop it starts. */
-  traffic: [kind: 'erick' | 'rick' | 'car' | 'cab' | 'bus', at: number][]
+  traffic: [kind: 'erick' | 'rick' | 'car' | 'cab' | 'bus' | 'tonga', at: number][]
   /** Pigeons sit here until the auto comes, then circle here. */
   birds?: { ground: [x: number, ahead: number]; sky: [x: number, up: number, ahead: number] }
   /** Shikaras gliding on the water: how far to the right, where along the road they start, and which way they go. */
   boats?: { water: number; list: [x: number, ahead: number, way: 1 | -1][] }
   snow?: boolean
+  kites?: boolean
+  /** Smoke over a stove: how far to the right, how high, and how far ahead of the halt. */
+  smoke?: [x: number, height: number, ahead: number][]
   /** Drifting smoke or mist, 0 to 1. */
   haze: number
 }
@@ -71,7 +74,13 @@ sky: '#b9a48f', horizon: '#e9bd92', light: '#e6d8bd', ground: '#8f8a62', fog: [4
     id: 'lucknow', name: 'Lucknow', place: 'Rumi Darwaza',
     story: 'Yahan taana bhi "aap" laga ke dete hain. Sarkar naam badalti rehti hai, gaddhe apni jagah pe kaayam hain.',
     song: { id: 'plUxChXs3w8', from: 63, title: 'Kajra Re' },
-    sky: '#6fa8d8', horizon: '#f1dcb4', light: '#fff0d2', ground: '#b09a6c', fog: [35, 150], sun: [-0.5, 0.45, -0.7], glow: '#ffe2a0',
+    sky: '#5f8fc4', horizon: '#f6cf9c', light: '#fff0d2', ground: '#b09a6c', fog: [70, 520], sun: [-0.34, 0.5, 0.85], glow: '#ffe2a0',
+    city: {
+      light: 'golden', ramp: [15, 55, 0], view: { yaw: 0, pitch: 0.12, fov: 52 }, tint: '#ffdfb4', wind: 0.6, haze: 0.16, kites: true,
+      traffic: [['tonga', 0], ['rick', 52], ['car', 98], ['tonga', 142], ['erick', 190]],
+      birds: { ground: [0.6, 25], sky: [0, 21, 46] },
+      smoke: [[-4.75, 1.15, 10.05], [-5.7, 1.2, 14.2]],
+    },
   },
   {
     id: 'kolkata', name: 'Kolkata', place: 'Howrah Bridge',

@@ -3,9 +3,9 @@ with their pictures. Run: blender -b --factory-startup -P models.py -- auto|movi
                           blender -b --factory-startup -P models.py -- moving|tunnel out.png          (just look)
 Traffic is modelled heading +y, one kind every 8 metres along x, and lit by a plain soft sky; the web side tints it for each city."""
 import os, sys; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from kit import *; import kit, boats, citybake as bake, auto, numpy as np
-def use(set_): global S; S = set_; kit.use(set_); boats.use(set_)
-KINDS = ['erick', 'rick', 'car', 'cab', 'bus', 'bird', 'wingL', 'wingR', 'boat']; SMALL = ('bird', 'wingL', 'wingR'); HOME = {k: i * 8. for i, k in enumerate(KINDS)}; HOME |= dict(wingL=HOME['bird'] + 1, wingR=HOME['bird'] + 2)
+from kit import *; import kit, boats, tonga, citybake as bake, auto, numpy as np
+def use(set_): global S; S = set_; kit.use(set_); boats.use(set_); tonga.use(set_)
+KINDS = ['erick', 'rick', 'car', 'cab', 'bus', 'bird', 'wingL', 'wingR', 'boat', 'tonga', 'leg']; SMALL = ('bird', 'wingL', 'wingR'); HOME = {k: i * 8. for i, k in enumerate(KINDS)}; HOME |= dict(wingL=HOME['bird'] + 1, wingR=HOME['bird'] + 2)
 RUB, IRN, CHR = (.02, .02, .022), (.05, .05, .055), (.6, .6, .6)
 
 def wheel(x, y, r, w=.1, M=None):
@@ -53,6 +53,8 @@ def bus():
         [wheel(s * 1.05, y, .47, .24, M) for y in (-2.7, 2.9)]; tube(S, m.gloss(CHR, .3, .9), [(s * .8, -4.44, .8), (s * .8, -4.5, 1.9), (s * .8, -4.44, 2.95)], .02, 6, M)
     box(S, G, (0, -4.4, 2.25), (1.7, .05, .75), .04, M=M); box(S, G, (0, 4.4, 2.15), (2.1, .05, 1.1), .04, M=M); box(S, m.gloss((.02, .02, .02), .4), (0, -4.39, 2.88), (1.5, .05, .26), .02, M=M); box(S, m.glow((1, .5, .08), 1.6), (0, -4.42, 2.88), (1.15, .01, .1), 0, M=M)
     lamps(M, .95, -4.42, 4.42, 1.0, .24); box(S, K, (0, -4.45, .55), (2.3, .12, .22), .04, M=M); box(S, m.gloss((.75, .73, .65), .5), (0, -4.46, .85), (.5, .015, .13), 0, M=M)
+def horse_cart():
+    M = at(HOME['tonga']); tonga.tonga(M, False); seated(M @ at(0, -.92, .72, pi), (.6, .56, .46)); seated(M @ at(-.24, -1.76, .72), (.55, .08, .2), tone=(.33, .18, .1)); seated(M @ at(.24, -1.76, .72), (.1, .3, .28))
 def bird():
     """A pigeon in three pieces, so that its wings can beat about their roots."""
     M = at(HOME['bird'], 0, 1); g, d, n_ = m.gloss((.23, .25, .29), .6), m.gloss((.1, .11, .14), .6), m.gloss((.05, .16, .13), .3, .4); people.S = S
@@ -91,7 +93,7 @@ def tunnel():
 def build(which):
     kit.SHEET = ('delhi', 3692)
     if which == 'tunnel': return tunnel()
-    for k, f in dict(erick=erick, rick=rick, car=lambda: saloon('car', (.62, .62, .6), False), cab=lambda: saloon('cab', (.75, .42, .015), True), bus=bus, bird=bird, wingL=lambda: wing(-1), wingR=lambda: wing(1), boat=lambda: boats.shikara(at(HOME['boat']), rower=True)).items(): use(k); f()
+    for k, f in dict(erick=erick, rick=rick, car=lambda: saloon('car', (.62, .62, .6), False), cab=lambda: saloon('cab', (.75, .42, .015), True), bus=bus, bird=bird, wingL=lambda: wing(-1), wingR=lambda: wing(1), boat=lambda: boats.shikara(at(HOME['boat']), rower=True), tonga=horse_cart, leg=lambda: tonga.leg(at(HOME['leg']))).items(): use(k); f()
 def scene(which):
     bpy.ops.wm.read_factory_settings(use_empty=True); m._cache.clear(); group.clear(); people.RIG.clear(); R.seed(7); street.MODE = 'night'; w = bpy.data.worlds.new('w'); sc = bpy.context.scene; sc.world = w; w.use_nodes = True; b = w.node_tree.nodes['Background']; build(which); finish(); sc.view_settings.view_transform = 'AgX'
     if which == 'tunnel': b.inputs[0].default_value = (1, .8, .6, 1); b.inputs[1].default_value = .05; sc.view_settings.exposure = .8
