@@ -14,15 +14,18 @@ export interface City {
   tint: string
   wind: number
   /** Traffic coming the other way: what, and how far round its loop it starts. */
-  traffic: [kind: 'erick' | 'rick' | 'car' | 'cab' | 'bus' | 'tonga', at: number][]
+  traffic: [kind: 'erick' | 'rick' | 'car' | 'cab' | 'bus' | 'tonga' | 'tram', at: number][]
   /** Pigeons sit here until the auto comes, then circle here. */
   birds?: { ground: [x: number, ahead: number]; sky: [x: number, up: number, ahead: number] }
-  /** Shikaras gliding on the water: how far to the right, where along the road they start, and which way they go. */
-  boats?: { water: number; list: [x: number, ahead: number, way: 1 | -1][] }
+  /** After dark: headlamps shine, and lit windows are not tinted. */
+  lamps?: boolean
+  /** Shikaras, or ferries, gliding on the water: how far to the right, where along the road they start, and which way they go.
+   *  Ferries cross from side to side: how far ahead, how far to the right they start, and which way. */
+  boats?: { water: number; ferry?: boolean; list: [x: number, ahead: number, way: 1 | -1][] }
   snow?: boolean
   kites?: boolean
   /** Smoke over a stove: how far to the right, how high, and how far ahead of the halt. */
-  smoke?: [x: number, height: number, ahead: number][]
+  smoke?: [x: number, height: number, ahead: number, size?: number][]
   /** Drifting smoke or mist, 0 to 1. */
   haze: number
 }
@@ -86,7 +89,14 @@ sky: '#b9a48f', horizon: '#e9bd92', light: '#e6d8bd', ground: '#8f8a62', fog: [4
     id: 'kolkata', name: 'Kolkata', place: 'Howrah Bridge',
     story: 'Do log mile toh adda, chaar mile toh michhil. Kaam kal hoga, aaj khela hai.',
     song: { id: 'SD4Z8dlZPd8', from: 42, title: 'Genda Phool' },
-    sky: '#7d93a8', horizon: '#c3ced4', light: '#d3dce2', ground: '#7f8660', fog: [30, 150], sun: [0.4, 0.5, -0.7], glow: '#e8eef2',
+    sky: '#0f2460', horizon: '#5b4a80', light: '#d3dce2', ground: '#7f8660', fog: [110, 900], sun: [0.24, -0.1, -1], glow: '#f0784a',
+    city: {
+      light: 'night', ramp: [15, 55, 4.7], view: { yaw: 0.05, pitch: 0.1, fov: 52 }, tint: '#b3a39c', wind: 0.4, haze: 0.05, lamps: true,
+      traffic: [['tram', 0], ['cab', 34], ['cab', 78], ['bus', 124], ['cab', 160], ['rick', 196]],
+      birds: { ground: [-1.2, 11], sky: [-12, 20, 62] },
+      boats: { water: -1.3, ferry: true, list: [[74, -20, 1], [98, -105, 1], [84, -190, 1]] },
+      smoke: [[-5.2, 1.4, 8.5, 0.4]],
+    },
   },
   {
     id: 'mumbai', name: 'Mumbai', place: 'Marine Drive',

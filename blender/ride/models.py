@@ -5,7 +5,7 @@ Traffic is modelled heading +y, one kind every 8 metres along x, and lit by a pl
 import os, sys; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from kit import *; import kit, boats, tonga, citybake as bake, auto, numpy as np
 def use(set_): global S; S = set_; kit.use(set_); boats.use(set_); tonga.use(set_)
-KINDS = ['erick', 'rick', 'car', 'cab', 'bus', 'bird', 'wingL', 'wingR', 'boat', 'tonga', 'leg']; SMALL = ('bird', 'wingL', 'wingR'); HOME = {k: i * 8. for i, k in enumerate(KINDS)}; HOME |= dict(wingL=HOME['bird'] + 1, wingR=HOME['bird'] + 2)
+KINDS = ['erick', 'rick', 'car', 'cab', 'bus', 'bird', 'wingL', 'wingR', 'boat', 'tonga', 'leg', 'tram', 'ferry']; SMALL = ('bird', 'wingL', 'wingR'); HOME = {k: i * 8. for i, k in enumerate(KINDS)}; HOME |= dict(wingL=HOME['bird'] + 1, wingR=HOME['bird'] + 2)
 RUB, IRN, CHR = (.02, .02, .022), (.05, .05, .055), (.6, .6, .6)
 
 def wheel(x, y, r, w=.1, M=None):
@@ -53,6 +53,18 @@ def bus():
         [wheel(s * 1.05, y, .47, .24, M) for y in (-2.7, 2.9)]; tube(S, m.gloss(CHR, .3, .9), [(s * .8, -4.44, .8), (s * .8, -4.5, 1.9), (s * .8, -4.44, 2.95)], .02, 6, M)
     box(S, G, (0, -4.4, 2.25), (1.7, .05, .75), .04, M=M); box(S, G, (0, 4.4, 2.15), (2.1, .05, 1.1), .04, M=M); box(S, m.gloss((.02, .02, .02), .4), (0, -4.39, 2.88), (1.5, .05, .26), .02, M=M); box(S, m.glow((1, .5, .08), 1.6), (0, -4.42, 2.88), (1.15, .01, .1), 0, M=M)
     lamps(M, .95, -4.42, 4.42, 1.0, .24); box(S, K, (0, -4.45, .55), (2.3, .12, .22), .04, M=M); box(S, m.gloss((.75, .73, .65), .5), (0, -4.46, .85), (.5, .015, .13), 0, M=M)
+def tram():
+    """A Calcutta tram: cream over blue, one round lamp in the middle, a lit board over the driver."""
+    M = at(HOME['tram']); B, W_, K, Y = m.paint((.035, .16, .36), .25, .35), m.paint((.68, .62, .48), .2, .4), m.gloss(RUB, .6), m.gloss((.75, .5, .06), .4); L, H_ = m.glow((1, .74, .42), 2.2), 1.04
+    out = lambda y, k=1.: H_ * k * (1 - .32 * max(0, (abs(y) - 3.7) / 1.0) ** 2); ys = [-4.7 + 9.4 * k / 40 for k in range(41)]
+    ring = lambda u, z, k=1.: (lambda a: ((out(a[1], k) if a[0] > 0 else -out(a[1], k)) * min(1, abs(a[0])), a[1], z))(((1, -4.7 + 9.4 * u * 2) if u < .5 else (-1, 4.7 - 9.4 * (u - .5) * 2)))
+    for mat, z0, z1, k in ((B, .42, 1.42, 1.), (Y, 1.42, 1.5, 1.015), (W_, 1.5, 1.66, 1.), (L, 1.66, 2.42, .97), (W_, 2.42, 2.86, 1.)): grid(S, mat, lambda u, v: ring(u, z0 + (z1 - z0) * v, k), 80, 2, M); [box(S, mat, (0, s * 4.7, (z0 + z1) / 2), (2 * out(4.7, k), .05, z1 - z0), M=M) for s in (-1, 1)]
+    for s in (-1, 1): [box(S, W_, (s * out(y), y, 2.04), (.05, .1, .8), M=M) for y in [-4.1 + k * .82 for k in range(11)]]; [ball(S, m.cloth(BRIGHT[(k * 3) % 8]), (s * .8, -3.6 + k * 1.05 + .2 * s, 1.72), .2, (.7, 1, .9), M, 8) for k in range(7)]; [ball(S, people.skin((.3, .16, .09)), (s * .82, -3.6 + k * 1.05 + .2 * s, 1.98), .12, M=M, n=8) for k in range(7)]
+    grid(S, W_, lambda u, v: (out(-4.8 + 9.6 * u) * 1.03 * (2 * v - 1), -4.8 + 9.6 * u, 2.86 + .26 * (1 - abs(2 * v - 1) ** 2.4)), 24, 10, M); box(S, W_, (0, 0, 3.16), (.8, 6.4, .16), .04, M=M)
+    for s in (-1, 1): [box(S, W_, (x, s * 4.73, 2.04), (.07, .04, .8), M=M) for x in (-.68, -.24, .24, .68)]
+    box(S, K, (0, 4.76, 2.66), (1.25, .06, .32), .01, M=M); box(S, m.glow((1, .62, .16), 3.2), (0, 4.8, 2.66), (1.1, .01, .2), M=M); torus(S, m.gloss(CHR, .15, .95), (0, 4.75, 1.08), .17, .03, (0, 1, 0), M, 20, 6); cyl(S, m.glow((1, .92, .75), 9), M @ V((0, 4.72, 1.08)), M @ V((0, 4.77, 1.08)), .155, n=18)
+    box(S, K, (0, 0, .34), (1.7, 7.6, .3), .03, M=M); box(S, K, (0, 4.85, .5), (1.5, .2, .16), .04, M=M); [cyl(S, K, M @ V((s * .62, y, .33)), M @ V((s * .78, y, .33)), .33, n=18) for s in (-1, 1) for y in (-2.6, -1.4, 1.4, 2.6)]
+    tube(S, K, [(0, .6, 3.2), (0, -3.4, 5.4)], .03, 6, M); box(S, K, (0, .5, 3.28), (.5, 1.0, .12), .02, M=M); seated(M @ at(0, 3.9, .75, pi), (.5, .42, .24))
 def horse_cart():
     M = at(HOME['tonga']); tonga.tonga(M, False); seated(M @ at(0, -.92, .72, pi), (.6, .56, .46)); seated(M @ at(-.24, -1.76, .72), (.55, .08, .2), tone=(.33, .18, .1)); seated(M @ at(.24, -1.76, .72), (.1, .3, .28))
 def bird():
@@ -93,7 +105,7 @@ def tunnel():
 def build(which):
     kit.SHEET = ('delhi', 3692)
     if which == 'tunnel': return tunnel()
-    for k, f in dict(erick=erick, rick=rick, car=lambda: saloon('car', (.62, .62, .6), False), cab=lambda: saloon('cab', (.75, .42, .015), True), bus=bus, bird=bird, wingL=lambda: wing(-1), wingR=lambda: wing(1), boat=lambda: boats.shikara(at(HOME['boat']), rower=True), tonga=horse_cart, leg=lambda: tonga.leg(at(HOME['leg']))).items(): use(k); f()
+    for k, f in dict(erick=erick, rick=rick, car=lambda: saloon('car', (.62, .62, .6), False), cab=lambda: saloon('cab', (.75, .42, .015), True), bus=bus, bird=bird, wingL=lambda: wing(-1), wingR=lambda: wing(1), boat=lambda: boats.shikara(at(HOME['boat']), rower=True), tonga=horse_cart, leg=lambda: tonga.leg(at(HOME['leg'])), tram=tram, ferry=lambda: boats.ferry(at(HOME['ferry']))).items(): use(k); f()
 def scene(which):
     bpy.ops.wm.read_factory_settings(use_empty=True); m._cache.clear(); group.clear(); people.RIG.clear(); R.seed(7); street.MODE = 'night'; w = bpy.data.worlds.new('w'); sc = bpy.context.scene; sc.world = w; w.use_nodes = True; b = w.node_tree.nodes['Background']; build(which); finish(); sc.view_settings.view_transform = 'AgX'
     if which == 'tunnel': b.inputs[0].default_value = (1, .8, .6, 1); b.inputs[1].default_value = .05; sc.view_settings.exposure = .8

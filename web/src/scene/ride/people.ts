@@ -48,6 +48,14 @@ export const RIDE_ACTS: Record<string, Act> = {
   },
   aapA: insist(0),
   aapB: insist(3.5),
+  /** Lines up the striker, holds his breath, flicks. */
+  striker(p, t) {
+    const c = t % 6, aim = during(c, 0.6, 3.6, 0.9), flick = during(c, 3.3, 3.75, 0.12), wait = during(c, 3.9, 6.2, 0.6)
+    p.torso.rotation.set(-0.22 * aim, 0.05 * sin(t * 1.3) * aim, 0)
+    p.head.rotation.set(0.1 * aim, 0.12 * sin(t * 1.7) * aim + 0.3 * sin(t * 1.1) * wait, 0)
+    p.right.reach(0.05 * sin(t * 1.6) * aim, 0.02 * aim, 0.05 * aim + 0.1 * flick)
+    p.left.reach(0, 0.01 * sin(t * 1.2), 0)
+  },
   idler(p, t) {
     p.torso.rotation.set(0, 0.07 * sin(t * 0.45), 0.02 * sin(t * 0.7))
     p.head.rotation.set(0, 0.4 * sin(t * 0.33), 0)

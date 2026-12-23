@@ -30,11 +30,7 @@ function places(): Place[][] {
     return out
   }
   return [
-    [], [], [], // Srinagar, Delhi and Lucknow have streets of their own
-    [ // Kolkata: over the river
-      ['howrah', 0, 82], ['taxi', 1.8, 14], ['taxi', 1.8, 44], ['bus', 1.9, 62], ['taxi', 1.8, 92], ['shikara', -22, 66, 1.4, 1.5], ['shikara', 26, 84, -1.2, 1.5],
-      ...row(['shop_b', 'shop_a', 'haveli'], -10.5, -52, 20, 9, true), ...row(['shop_b', 'shop_a'], 11, -52, 20, 9, true), ...row(['palm', 'tree'], -17, -20, 26, 7, false), ...row(['palm', 'tree'], 17, -20, 26, 7, false),
-    ],
+    [], [], [], [], // Srinagar, Delhi, Lucknow and Kolkata have streets of their own
     [ // Mumbai: the sea on the left, the local and the flats on the right
       ['gateway', -21, 92, 0.2, 1.1], ['taxi', 1.8, 23], ['taxi', 1.8, 64],
       ...row(['tetra'], -7.4, -36, 104, 8.6, false).map(([m, , d], i) => [m, -7.6, d, i % 2 ? 0 : 3.14] as Place), ...row(['lamp'], -4.7, -34, 104, 26, false).map(([m, , d]) => [m, -4.7, d, 3.14] as Place),
@@ -126,7 +122,7 @@ function build(file: Object3D) {
       })
       mesh.frustumCulled = false
       land.add(mesh)
-      const reach = name === 'howrah' ? 60 : 30
+      const reach = 30
       sets.push({ mesh, from: stopAt(i) + Math.min(...all.map((p) => p[2])) - reach, to: stopAt(i) + Math.max(...all.map((p) => p[2])) + reach })
     }
     const map = keep(picture(256, 256, (g) => {
@@ -146,7 +142,7 @@ function build(file: Object3D) {
   })
 
   // Ground, coloured along the way, up to the beach
-  const start = stopAt(2) + 56, steps = 120
+  const start = stopAt(3) + 56, steps = 90
   const at = new Float32Array((steps + 1) * 6), colours = new Float32Array((steps + 1) * 6), index: number[] = []
   const c = new Color(), next = new Color()
   for (let i = 0; i <= steps; i++) {
@@ -179,8 +175,6 @@ function build(file: Object3D) {
   const waves = keep(ripples())
   waves.wrapS = waves.wrapT = RepeatWrapping
   const sea = (color: string) => basic({ color, map: waves })
-  const river = stopAt(3)
-  flat(520, river + 34, river + 132, 0, 0.08, sea('#8c8d78'), 26)
   flat(250, stopAt(4) - 34, stopAt(4) + 116, -133.5, 0.08, sea('#7f90a8'), 26)
   flat(700, SHORE + 8, SHORE + 420, 0, 0.09, sea('#b08a96'), 26)
 
@@ -204,10 +198,10 @@ export function OldCities({ still }: { still: boolean }) {
     const t = clock.elapsedTime, { land, sets, outside, waves, train, trainRest } = world
     const { a, b, t: k } = between(way.d + 25)
     // Not to be seen from inside a new city, only through the far end of its tunnel
-    holder.current!.visible = way.d > stopAt(2) + 75
+    holder.current!.visible = way.d > stopAt(3) + 75
     if (!holder.current!.visible) return
     // A hand's breadth under the tunnel floors, so that the old road does not show through them
-    land.position.y = baseOf(3) - 0.2
+    land.position.y = baseOf(4) - 0.2
     outside.color.lerpColors(LIGHT[a], LIGHT[b], MathUtils.smoothstep(k, 0.3, 0.85))
     const fog = scene.fog as Fog
     for (const s of sets) s.mesh.visible = s.to > way.d && s.from < way.d + fog.far

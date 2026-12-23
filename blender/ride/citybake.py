@@ -2,11 +2,11 @@
 Run: blender -b --factory-startup -P citybake.py -- delhi [--fast]
 The auto runs on rails, so only what can be seen from along its way is kept, and what it passes closest gets the most of the picture.
 Same method as ../street/bake.py; the shapes are then packed by web/scripts/pack-ride.mjs."""
-import sys, os, time, importlib, json, struct, subprocess, tempfile
+import sys, os, time, importlib, json, struct, subprocess, tempfile, shutil
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), 'cities'))
 from kit import *; import look, numpy as np
 from mathutils.bvhtree import BVHTree
-WEB = os.path.abspath(os.path.join(HERE, '../../web')); OUT = f'{WEB}/public/ride'; os.makedirs(OUT, exist_ok=True)
+WEB = os.path.abspath(os.path.join(HERE, '../../web')); OUT = f'{WEB}/public/ride'; os.makedirs(OUT, exist_ok=True); STAGE = tempfile.mkdtemp()      # files wait here until all are done, so that a bake which stops halfway changes nothing
 FAST = '--fast' in sys.argv; K = 4 if FAST else 1
 SIDE = math.tan(math.radians(62)); CAMS, TREE = [], None
 t0 = time.time(); log = lambda *a: print('BAKE', round(time.time() - t0), *a, flush=True)
@@ -70,15 +70,15 @@ def unwrap(o, ok):
     me.vertices.foreach_set('co', co); me.update()
 
 def ready(samples=80):
-    sc = bpy.context.scene; b = sc.render.bake; b.view_from = 'ACTIVE_CAMERA'; b.margin = 5; b.use_clear = True; street.cycles(16 if FAST else samples)
+    sc = bpy.context.scene; b = sc.render.bake; b.view_from = 'ACTIVE_CAMERA'; b.margin = 5; b.use_clear = True; street.cycles(16 if FAST else samples); sc.cycles.use_auto_tile = False      # tiles go through files on disk, and writing those can crash Blender
 def light_picture(o, size):
     """Bakes everything the light does to the object into a new picture."""
     select(o); img = bpy.data.images.new(o.name, size // K, size // K, float_buffer=True)
     for mt in {s.material for s in o.material_slots}: nd = mt.node_tree.nodes; t = nd.get('BAKE') or nd.new('ShaderNodeTexImage'); t.name = 'BAKE'; t.image = img; nd.active = t
     bpy.context.scene.render.bake.target = 'IMAGE_TEXTURES'; bpy.ops.object.bake(type='COMBINED'); log(o.name, 'baked'); return img
 def pictures(img, name, big=True):
-    if big: save(img, f'{OUT}/{name}.webp')
-    save(img, f'{OUT}/{name}_s.webp', True)
+    if big: save(img, f'{STAGE}/{name}.webp')
+    save(img, f'{STAGE}/{name}_s.webp', True)
 def vertex_bake(o):
     select(o); me = o.data; at_ = me.color_attributes.new('Color', 'FLOAT_COLOR', 'POINT'); me.color_attributes.active_color = at_; sc = bpy.context.scene; sc.render.bake.target = 'VERTEX_COLORS'; bpy.ops.object.bake(type='COMBINED')
     n = len(me.vertices); c = np.empty(n * 4, np.float32); at_.data.foreach_get('color', c); q = math.ceil(math.sqrt(n)); buf = np.ones(q * q * 4, np.float32); buf[:n * 4] = c
@@ -113,7 +113,7 @@ def finish_file(name):
     while len(blob) % 4: blob.append(0)
     G['buffers'] = [dict(byteLength=len(blob))]; j = json.dumps(G, separators=(',', ':')).encode(); j += b' ' * (-len(j) % 4); raw = f'{tempfile.mkdtemp()}/{name}.glb'
     open(raw, 'wb').write(struct.pack('<III', 0x46546C67, 2, 28 + len(j) + len(blob)) + struct.pack('<II', len(j), 0x4E4F534A) + j + struct.pack('<II', len(blob), 0x004E4942) + blob); log('raw', os.path.getsize(raw) // 1024, 'KB')
-    subprocess.run(['node', f'{WEB}/scripts/pack-ride.mjs', raw, f'{OUT}/{name}.glb'], check=True); log('done', {f: os.path.getsize(f'{OUT}/{f}') // 1024 for f in sorted(os.listdir(OUT)) if f.startswith(name)})
+    subprocess.run(['node', f'{WEB}/scripts/pack-ride.mjs', raw, f'{STAGE}/{name}.glb'], check=True); [shutil.move(f'{STAGE}/{f}', f'{OUT}/{f}') for f in os.listdir(STAGE)]; log('done', {f: os.path.getsize(f'{OUT}/{f}') // 1024 for f in sorted(os.listdir(OUT)) if f.startswith(name)})
 
 if __name__ == '__main__':
     NAME = sys.argv[sys.argv.index('--') + 1]; QUALITY = 66; city = importlib.import_module(NAME); sc = look.world(city); log('built'); fall = getattr(city, 'fall', lambda y: 0.); CAMS += [V((-1.16, y, 1.62 + fall(y))) for y in np.arange(city.START + .5, city.END + 1, 3.5)]
