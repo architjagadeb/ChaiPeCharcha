@@ -58,7 +58,7 @@ export function Cab({ still, fare }: { still: boolean; fare: () => string }) {
     charm.rotation.set(-s.swing - way.pitch + 0.06 * fast * Math.sin(t * 6.1), 0, 0.03 * idle * Math.sin(t * 2.3) + 0.12 * fast * Math.sin(t * 4.3))
 
     // The lamps of a tunnel pass over, one pair every six metres
-    const map = maps[LIGHTS.indexOf(STOPS[litBy(way.d)].city?.light ?? 'day')]
+    const map = maps[LIGHTS.indexOf(STOPS[litBy(way.d)].city.light)]
     if (material.map !== map) material.map = map
     const dark = inside(way.d), pulse = 0.5 + 0.5 * Math.cos(((way.d + way.waited - stopAt(0)) * Math.PI) / 3)
     material.color.lerpColors(PLAIN, LAMP, dark).multiplyScalar(1 - dark * (0.62 - 0.34 * pulse * pulse))

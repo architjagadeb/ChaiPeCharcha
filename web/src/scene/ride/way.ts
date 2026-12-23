@@ -17,24 +17,17 @@ export const way = {
   ready: new Set<number>(), failed: new Set<number>(),
 }
 
-/** The two stops d is between, and how far from one to the other. */
-export function between(d: number) {
-  const k = MathUtils.clamp((d - stopAt(0)) / GAP, 0, STOPS.length - 1)
-  const a = Math.min(STOPS.length - 2, Math.floor(k))
-  return { a, b: a + 1, t: k - a }
-}
-
-/** Every new city has a tunnel on both sides: its light is painted in, and the tunnel hides the change to the next one's. */
-export const tunnelAfter = (i: number) => i >= 0 && i < STOPS.length - 1 && !!(STOPS[i].city || STOPS[i + 1].city)
+/** A tunnel runs from each city to the next: their light is painted in, and the tunnel hides the change. */
+export const tunnelAfter = (i: number) => i >= 0 && i < STOPS.length - 1
 export const tunnelFrom = (i: number) => stopAt(i) + EXIT
 export const tunnelTo = (i: number) => stopAt(i + 1) + ENTRY
 
 /** Each underpass leaves the road lower, and the next city begins at that height. */
-const bases = STOPS.map((_, i) => -STOPS.slice(0, i).reduce((sum, s) => sum + (s.city?.ramp[2] ?? 0), 0))
+const bases = STOPS.map((_, i) => -STOPS.slice(0, i).reduce((sum, s) => sum + s.city.ramp[2], 0))
 export const baseOf = (i: number) => bases[i]
 export function fall(i: number, ahead: number) {
-  const ramp = STOPS[i].city?.ramp
-  return ramp ? -ramp[2] * MathUtils.smoothstep(ahead, ramp[0], ramp[1]) : 0
+  const [from, to, drop] = STOPS[i].city.ramp
+  return -drop * MathUtils.smoothstep(ahead, from, to)
 }
 export function heightAt(d: number) {
   const i = MathUtils.clamp(Math.floor((d - stopAt(0) - ENTRY) / GAP), 0, STOPS.length - 1)

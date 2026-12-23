@@ -5,7 +5,7 @@ Traffic is modelled heading +y, one kind every 8 metres along x, and lit by a pl
 import os, sys; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from kit import *; import kit, boats, tonga, citybake as bake, auto, numpy as np
 def use(set_): global S; S = set_; kit.use(set_); boats.use(set_); tonga.use(set_)
-KINDS = ['erick', 'rick', 'car', 'cab', 'bus', 'bird', 'wingL', 'wingR', 'boat', 'tonga', 'leg', 'tram', 'ferry', 'kaali', 'local', 'metro', 'scooty']; SMALL = ('bird', 'wingL', 'wingR'); HOME = {k: i * 8. for i, k in enumerate(KINDS)}; HOME |= dict(wingL=HOME['bird'] + 1, wingR=HOME['bird'] + 2)
+KINDS = ['erick', 'rick', 'car', 'cab', 'bus', 'bird', 'wingL', 'wingR', 'boat', 'tonga', 'leg', 'tram', 'ferry', 'kaali', 'local', 'metro', 'scooty', 'vallam']; SMALL = ('bird', 'wingL', 'wingR'); HOME = {k: i * 8. for i, k in enumerate(KINDS)}; HOME |= dict(wingL=HOME['bird'] + 1, wingR=HOME['bird'] + 2)
 RUB, IRN, CHR = (.02, .02, .022), (.05, .05, .055), (.6, .6, .6)
 
 def wheel(x, y, r, w=.1, M=None):
@@ -109,6 +109,10 @@ def scooty():
     box(S, Bx, (0, -.62, 1.14), (.5, .46, .52), .03, M=M); box(S, m.gloss((.7, .7, .66), .4), (0, -.856, 1.18), (.3, .01, .16), M=M); people.S = S; Q = M @ Matrix.Rotation(pi, 4, 'Z'); C = m.cloth((.02, .3, .26)); Kn = people.skin((.3, .16, .09))
     people.blob(C, [('l', [(0, .1, .86), (0, .04, 1.3)], [.15, .15]), ('l', [(-.16, .04, 1.34), (.16, .04, 1.34)], [.065, .065])] + [('l', [(s * .19, .03, 1.33), (s * .27, -.14, 1.12), (s * .3, -.34, 1.04)], [.055, .05, .04]) for s in (-1, 1)], .045, 2, .5, Q); people.blob(m.cloth((.12, .13, .18)), [('l', [(s * .08, .1, .84), (s * .15, -.26, .78), (s * .12, -.2, .36)], [.09, .075, .055]) for s in (-1, 1)], .045, 2, .5, Q)
     ball(S, m.gloss((.6, .05, .04), .12), (0, .02, 1.6), .15, (.95, 1.08, 1), Q, 12); box(S, m.gloss((.02, .02, .025), .08), (0, -.115, 1.59), (.2, .08, .1), .03, M=Q); cyl(S, Kn, Q @ V((0, .04, 1.38)), Q @ V((0, .03, 1.48)), .05, n=7)
+def vallam():
+    """A fishing boat of Kanyakumari with two men and their nets."""
+    import kanyakumari as kk; kk.S = S; M = at(HOME['vallam']); kk.vallam(M @ Matrix.Translation((0, 0, -.38)), (.05, .2, .42), (.65, .12, .05)); standing(M @ at(.1, -1.5, .1, pi), (.6, .56, .5), (.2, .1, .06)); standing(M @ at(-.1, 1.3, .1, pi - .3), (.6, .2, .05), (.22, .12, .07)); people.S = S
+    ball(S, m.cloth((.12, .3, .36)), (0, 0, .32), .5, (1, 1.4, .5), M, 12); cyl(S, m.wood((.3, .18, .09)), M @ V((.42, -1.9, -.3)), M @ V((.3, -1.4, 2.6)), .025, n=5); grid(S, m.cloth((.62, .22, .03)), lambda u, v: (.02, -.35 + .62 * u, 1.75 + .42 * v + .04 * sin(u * 5)), 5, 2, M); cyl(S, m.wood((.3, .18, .09)), M @ V((0, .27, 0)), M @ V((0, .27, 2.3)), .025, n=5)
 def horse_cart():
     M = at(HOME['tonga']); tonga.tonga(M, False); seated(M @ at(0, -.92, .72, pi), (.6, .56, .46)); seated(M @ at(-.24, -1.76, .72), (.55, .08, .2), tone=(.33, .18, .1)); seated(M @ at(.24, -1.76, .72), (.1, .3, .28))
 def bird():
@@ -149,7 +153,7 @@ def tunnel():
 def build(which):
     kit.SHEET = ('delhi', 3692)
     if which == 'tunnel': return tunnel()
-    for k, f in dict(erick=erick, rick=rick, car=lambda: saloon('car', (.62, .62, .6), False), cab=lambda: saloon('cab', (.75, .42, .015), True), bus=bus, bird=bird, wingL=lambda: wing(-1), wingR=lambda: wing(1), boat=lambda: boats.shikara(at(HOME['boat']), rower=True), tonga=horse_cart, leg=lambda: tonga.leg(at(HOME['leg'])), tram=tram, ferry=lambda: boats.ferry(at(HOME['ferry'])), kaali=kaali, local=local, metro=metro, scooty=scooty).items(): use(k); f()
+    for k, f in dict(erick=erick, rick=rick, car=lambda: saloon('car', (.62, .62, .6), False), cab=lambda: saloon('cab', (.75, .42, .015), True), bus=bus, bird=bird, wingL=lambda: wing(-1), wingR=lambda: wing(1), boat=lambda: boats.shikara(at(HOME['boat']), rower=True), tonga=horse_cart, leg=lambda: tonga.leg(at(HOME['leg'])), tram=tram, ferry=lambda: boats.ferry(at(HOME['ferry'])), kaali=kaali, local=local, metro=metro, scooty=scooty, vallam=vallam).items(): use(k); f()
 def scene(which):
     bpy.ops.wm.read_factory_settings(use_empty=True); m._cache.clear(); group.clear(); people.RIG.clear(); R.seed(7); street.MODE = 'night'; w = bpy.data.worlds.new('w'); sc = bpy.context.scene; sc.world = w; w.use_nodes = True; b = w.node_tree.nodes['Background']; build(which); finish(); sc.view_settings.view_transform = 'AgX'
     if which == 'tunnel': b.inputs[0].default_value = (1, .8, .6, 1); b.inputs[1].default_value = .05; sc.view_settings.exposure = .8

@@ -20,7 +20,7 @@ export const LIGHTS = ['day', 'golden', 'night'] as const
 const PARTS = ['near', 'rest', 'people'] as const
 const cityMaps = (id: string) => PARTS.map((p) => url(`${id}_${p}${rideSuffix()}.webp`))
 const cabMaps = () => LIGHTS.map((l) => url(`auto_${l}${rideSuffix()}.webp`))
-const OLD = url('ride.glb'), SHAPES = ['auto', 'moving', 'tunnel'].map((f) => url(`${f}.glb`)), SHARED = () => ['moving', 'tunnel'].map((f) => url(`${f}${rideSuffix()}.webp`))
+const SHAPES = ['auto', 'moving', 'tunnel'].map((f) => url(`${f}.glb`)), SHARED = () => ['moving', 'tunnel'].map((f) => url(`${f}${rideSuffix()}.webp`))
 
 /** Pictures are unpacked off the main thread, so that a big one does not stop the ride. */
 function usePictures(files: string[]) {
@@ -33,7 +33,6 @@ function usePictures(files: string[]) {
 export const useShape = (name: 'auto' | 'moving' | 'tunnel') => useLoader(GLTFLoader, url(`${name}.glb`), withMeshopt).scene
 export const useCabMaps = () => usePictures(cabMaps())
 export const useSharedMap = (name: 'moving' | 'tunnel') => usePictures([url(`${name}${rideSuffix()}.webp`)])[0]
-export const useOldFile = () => useLoader(GLTFLoader, OLD)
 
 export function useCityFiles(id: string) {
   // Asked for together: waiting for one stops this function, and the other would only start after it
@@ -50,16 +49,16 @@ export function dropCity(id: string, scene?: Object3D) {
 
 /** Starts the download while the driver is still waking up. */
 export function fetchAhead() {
-  useLoader.preload(GLTFLoader, OLD)
   SHAPES.forEach((f) => useLoader.preload(GLTFLoader, f, withMeshopt))
   useLoader.preload(ImageBitmapLoader, cabMaps(), asStored)
   SHARED().forEach((f) => useLoader.preload(ImageBitmapLoader, [f], asStored))
-  if (STOPS[0].city) { useLoader.preload(GLTFLoader, url(`${STOPS[0].id}.glb`), withMeshopt); useLoader.preload(ImageBitmapLoader, cityMaps(STOPS[0].id), asStored) }
+  useLoader.preload(GLTFLoader, url(`${STOPS[0].id}.glb`), withMeshopt)
+  useLoader.preload(ImageBitmapLoader, cityMaps(STOPS[0].id), asStored)
 }
 /** Lets a ride whose files did not arrive try for them again. */
 export function forget() {
-  ;[OLD, ...SHAPES].forEach((f) => useLoader.clear(GLTFLoader, f))
+  SHAPES.forEach((f) => useLoader.clear(GLTFLoader, f))
   useLoader.clear(ImageBitmapLoader, cabMaps())
   SHARED().forEach((f) => useLoader.clear(ImageBitmapLoader, [f]))
-  STOPS.forEach((s) => s.city && dropCity(s.id))
+  STOPS.forEach((s) => dropCity(s.id))
 }

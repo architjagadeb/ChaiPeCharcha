@@ -57,12 +57,13 @@ def adopt(*names):
     for n in names: group.setdefault(S, []).extend(group.pop(n, []))
 
 # ---------------------------------------------------------------- materials
+SPEC, OWN = .5, 0.       # how much painted signs shine, and how much of their colour is their own: a low sun that faces them would wash it out
 @cached
 def sheet(lit=0., dirt=.45):
     n = N('sheet'); im = n.new('ShaderNodeTexImage'); im.image = bpy.data.images.load(f'{HERE}/art/{SHEET[0]}.png', check_existing=True)
     uv = n.new('ShaderNodeUVMap', uv_map='src'); n.t.links.new(uv.outputs[0], im.inputs[0])
     d = n.math('MULTIPLY', n.noise(3, (1, 1, .4), detail=12, lo=.45, hi=.75), dirt); col = n.mix(d, im.outputs[0], (.06, .05, .04))
-    n.set(n.b.inputs['Emission Color'], col); n.b.inputs['Emission Strength'].default_value = lit; return n.done(col, .5)
+    n.set(n.b.inputs['Emission Color'], col); n.b.inputs['Emission Strength'].default_value = max(lit, OWN); n.b.inputs['Specular IOR Level'].default_value = SPEC; return n.done(n.mix(OWN, col, (0, 0, 0)) if OWN else col, .5)
 @cached
 def tiles(a, b, scale=3., rough=.6):
     """Square tiles or pavers with grout."""

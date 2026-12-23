@@ -1,6 +1,6 @@
 import { useFrame } from '@react-three/fiber'
 import { useEffect, useMemo, useRef } from 'react'
-import { AdditiveBlending, BufferAttribute, BufferGeometry, CanvasTexture, DoubleSide, Euler, Group, InstancedMesh, MathUtils, Matrix4, Mesh, MeshBasicMaterial, Points, PointsMaterial, Quaternion, Vector3 } from 'three'
+import { AdditiveBlending, BufferAttribute, BufferGeometry, CanvasTexture, Color, DoubleSide, Euler, Group, InstancedMesh, MathUtils, Matrix4, Mesh, MeshBasicMaterial, Points, PointsMaterial, Quaternion, Vector3 } from 'three'
 import { EXIT, stopAt, STOPS, type City, type Stop } from '../../config/ride'
 import { useShape, useSharedMap } from './files'
 import { fall, inside, way } from './way'
@@ -113,17 +113,18 @@ function Headlamps({ at }: { at?: [number, number, number] }) {
 
 const FLOCK = 22
 /** Pigeons peck about on the road until the auto comes, burst up in front of it, and circle the landmark. */
-export function Birds({ i, ground, sky, tint }: { i: number; tint: string } & NonNullable<City['birds']>) {
+export function Birds({ i, gulls, ground, sky, tint }: { i: number; tint: string } & NonNullable<City['birds']>) {
   const map = useSharedMap('moving'), models = useShape('moving')
   const { meshes, rest, seeds } = useMemo(() => {
-    const material = new MeshBasicMaterial({ map, side: DoubleSide, toneMapped: false, color: tint })
+    // A gull is the same bird, near white and larger
+    const material = new MeshBasicMaterial({ map, side: DoubleSide, toneMapped: false, color: gulls ? new Color(tint).multiplyScalar(2.7) : tint })
     const sources = ['bird', 'wingL', 'wingR'].map((n) => { const m = models.getObjectByName(n) as Mesh; m.updateMatrix(); return m })
     const meshes = sources.map((m) => { const all = new InstancedMesh(m.geometry, material, FLOCK); all.frustumCulled = false; return all })
     const seeds = Array.from({ length: FLOCK }, (_, k) => ({ a: k * 2.399, r: Math.sqrt((k + 0.5) / FLOCK), p: (k * 0.618) % 1 }))
     return { meshes, rest: sources.map((m) => m.matrix.clone()), seeds }
-  }, [models, map, tint])
+  }, [models, map, tint, gulls])
   const up = useRef(-1)
-  const tmp = useMemo(() => ({ at: new Vector3(), on: new Vector3(), next: new Vector3(), q: new Quaternion(), e: new Euler(0, 0, 0, 'YXZ'), body: new Matrix4(), wing: new Matrix4(), one: new Vector3(1, 1, 1) }), [])
+  const tmp = useMemo(() => ({ at: new Vector3(), on: new Vector3(), next: new Vector3(), q: new Quaternion(), e: new Euler(0, 0, 0, 'YXZ'), body: new Matrix4(), wing: new Matrix4(), one: new Vector3(1, 1, 1).multiplyScalar(gulls ? 1.7 : 1) }), [gulls])
   useFrame(({ clock }) => {
     const ahead = way.d - stopAt(i), t = clock.elapsedTime
     if (ahead < -45) up.current = -1
@@ -147,7 +148,7 @@ export function Birds({ i, ground, sky, tint }: { i: number; tint: string } & No
         at.lerp(on, 1 - k2)
         at.y += 5 * sin(PI * Math.min(1, since / 6.5)) * (1 - k2)
         // They glide now and then once they are up
-        beat = sin(t * 26 + s.a * 9) * (since < 5 || sin(t * 0.8 + s.a) > -0.2 ? 0.95 : 0.12)
+        beat = sin(t * (gulls ? 11 : 26) + s.a * 9) * (since < 5 || sin(t * 0.8 + s.a) > -0.2 ? 0.95 : 0.12)
         fold = 0
       }
       body.compose(at, q.setFromEuler(e), one)
@@ -215,20 +216,26 @@ export function Smoke({ list }: { list: NonNullable<City['smoke']> }) {
 
 const LAKE_LOOP = 170
 /** Shikaras, each paddled along its own line on the water, or ferries crossing the river: how far ahead each crosses, and where it begins. */
-export function Boats({ water, list, tint, still, ferry }: NonNullable<City['boats']> & { tint: string; still: boolean }) {
-  const map = useSharedMap('moving'), source = useShape('moving').getObjectByName(ferry ? 'ferry' : 'boat') as Mesh
+export function Boats({ water, list, tint, still, kind }: NonNullable<City['boats']> & { tint: string; still: boolean }) {
+  const map = useSharedMap('moving'), source = useShape('moving').getObjectByName(kind ?? 'boat') as Mesh
   const material = useMemo(() => {
     const material = new MeshBasicMaterial({ map, side: DoubleSide, toneMapped: false, color: tint })
-    if (ferry) keepLamps(material)
+    if (kind === 'ferry') keepLamps(material)
     return material
-  }, [map, tint, ferry])
+  }, [map, tint, kind])
   useEffect(() => () => material.dispose(), [material])
   const group = useRef<Group>(null)
   useFrame(({ clock }) => {
     const t = still ? 0 : clock.elapsedTime
     group.current!.children.forEach((g, k) => {
       const [x, start, dir] = list[k]
-      if (ferry) { // from bank to bank, across the view
+      if (kind === 'vallam') { // riding the swell, out at sea or at anchor
+        const lift = sin(t * 0.9 + k * 2)
+        g.position.set(dir ? MathUtils.euclideanModulo(start + dir * 1.9 * t + 160, 210) - 160 : start + 0.6 * sin(t * 0.11 + k), water + 0.22 * lift, -x)
+        g.rotation.set(0.07 * sin(t * 0.9 + k * 2 + 1.1), dir ? (-dir * PI) / 2 : 1 + k + 0.12 * sin(t * 0.13 + k), 0.09 * sin(t * 0.75 + k))
+        return
+      }
+      if (kind) { // from bank to bank, across the view
         g.position.set(MathUtils.euclideanModulo(start + dir * 2.6 * t + 210, 255) - 210, water + 0.04 * sin(t * 0.9 + k), -x)
         g.rotation.set(0.006 * sin(t * 0.8 + k), (-dir * PI) / 2, 0.012 * sin(t * 0.7 + k * 2))
         return
@@ -243,9 +250,9 @@ export function Boats({ water, list, tint, still, ferry }: NonNullable<City['boa
   return (
     <group ref={group}>
       {list.map((_, k) => (
-        <group key={k} scale={ferry ? 1.6 : 1}>
+        <group key={k} scale={kind ? 1.6 : 1}>
           <mesh geometry={source.geometry} material={material} position={source.position} scale={source.scale} />
-          <mesh rotation-x={-PI / 2} position-y={0.03} scale={ferry ? [5.5, 18, 1] : [2.6, 11, 1]}>
+          <mesh rotation-x={-PI / 2} position-y={0.03} scale={kind === 'ferry' ? [5.5, 18, 1] : [2.6, 11, 1]}>
             <planeGeometry /><meshBasicMaterial map={softBlot()} color="#0b1c22" transparent opacity={0.6} depthWrite={false} toneMapped={false} />
           </mesh>
         </group>
@@ -265,7 +272,7 @@ export function Snowfall() {
   useEffect(() => () => { flakes.geometry.dispose(); flakes.material.dispose() }, [flakes])
   useFrame(({ clock }, rawDelta) => {
     const delta = Math.min(rawDelta, 0.05), t = clock.elapsedTime
-    const i = STOPS.findIndex((s, k) => s.city?.snow && !way.failed.has(k) && way.d < stopAt(k) + EXIT - 3 && way.d > stopAt(k) - 70)
+    const i = STOPS.findIndex((s, k) => s.city.snow && !way.failed.has(k) && way.d < stopAt(k) + EXIT - 3 && way.d > stopAt(k) - 70)
     flakes.visible = i >= 0
     if (i < 0) return
     // Not in the tunnel ahead
