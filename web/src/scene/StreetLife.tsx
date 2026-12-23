@@ -13,7 +13,7 @@ import { lampAt, roadTime } from './Traffic'
 /* The parts of the street that move. Everything here holds still when the visitor prefers reduced motion. */
 
 const LEAF_VERTEX = `
-attribute vec3 centre; attribute vec4 turn; attribute vec4 tint; uniform float time; uniform float wind; varying vec3 vColor; varying float vDepth;
+attribute vec3 centre; attribute vec4 turn; attribute vec4 tint; uniform float time; uniform float wind; uniform float size; varying vec3 vColor; varying float vDepth;
 vec3 rotate(vec4 q, vec3 v) { return v + 2.0 * cross(q.xyz, cross(q.xyz, v) + q.w * v); }
 void main() {
   vec4 at = modelMatrix * vec4(centre, 1.0);
@@ -25,15 +25,15 @@ void main() {
   at.y += reach * 0.02 * sin(time * 2.6 + seed * 6.3);
   float a = reach * 0.45 * sin(time * (3.0 + 2.5 * seed) + seed * 40.0);
   vec3 p = position; p.yz = mat2(cos(a), sin(a), -sin(a), cos(a)) * p.yz;
-  at.xyz += rotate(normalize(turn), p) * tint.a * 0.2;
+  at.xyz += rotate(normalize(turn), p) * tint.a * size;
   vColor = tint.rgb * (1.0 + 0.1 * a);
   vec4 seen = viewMatrix * at; vDepth = -seen.z;
   gl_Position = projectionMatrix * seen;
 }`
 const LEAF_FRAGMENT = 'varying vec3 vColor; varying float vDepth; uniform vec4 mist; uniform vec2 reach; void main() { gl_FragColor = vec4(mix(vColor, mist.rgb, mist.a * smoothstep(reach.x, reach.y, vDepth)), 1.0); }'
 
-/** One leaf shape drawn at every point stored in the street file. */
-export function Leaves({ points, tint, look, still }: { points: Points; tint?: Uint8Array; look: Look; still: boolean }) {
+/** One leaf shape drawn at every point stored in the street file. `size` is the length of the biggest. */
+export function Leaves({ points, tint, look, still, size = 0.2 }: { points: Points; tint?: Uint8Array; look: Look; still: boolean; size?: number }) {
   const { geometry, material, own } = useMemo(() => {
     const geometry = new InstancedBufferGeometry()
     geometry.setAttribute('position', new BufferAttribute(new Float32Array([-1.15, 0, 0, 0, -0.5, 0.12, 1.25, 0, -0.1, 0, 0.5, 0.12]), 3))
@@ -48,9 +48,9 @@ export function Leaves({ points, tint, look, still }: { points: Points; tint?: U
     copy('_turn', 'turn', 4)
     copy('color', 'tint', 4)
     geometry.instanceCount = points.geometry.getAttribute('position').count
-    const material = new ShaderMaterial({ vertexShader: LEAF_VERTEX, fragmentShader: LEAF_FRAGMENT, side: DoubleSide, uniforms: { time: { value: 0 }, wind: { value: 1 }, mist: { value: new Vector4() }, reach: { value: new Vector2() } } })
+    const material = new ShaderMaterial({ vertexShader: LEAF_VERTEX, fragmentShader: LEAF_FRAGMENT, side: DoubleSide, uniforms: { time: { value: 0 }, wind: { value: 1 }, size: { value: size }, mist: { value: new Vector4() }, reach: { value: new Vector2() } } })
     return { geometry, material, own: (geometry.getAttribute('tint').array as Float32Array).slice() }
-  }, [points])
+  }, [points, size])
   useLayoutEffect(() => {
     const { wind, mist, reach } = material.uniforms
     const c = new Color(look.sky).convertLinearToSRGB()
@@ -65,6 +65,7 @@ export function Leaves({ points, tint, look, still }: { points: Points; tint?: U
     if (tint) for (let i = 0; i < shown.count; i++) shown.setXYZ(i, tint[i * 3] / 255, tint[i * 3 + 1] / 255, tint[i * 3 + 2] / 255)
     shown.needsUpdate = true
   }, [geometry, own, tint])
+  useLayoutEffect(() => () => { geometry.dispose() }, [geometry])
   useFrame(({ clock }) => { if (!still) material.uniforms.time.value = clock.elapsedTime })
   return <mesh geometry={geometry} material={material} position={points.position} scale={points.scale} frustumCulled={false} raycast={() => null} />
 }

@@ -1,0 +1,142 @@
+import { useFrame } from '@react-three/fiber'
+import { useMemo, useRef } from 'react'
+import { CanvasTexture, DoubleSide, Euler, InstancedMesh, MathUtils, Matrix4, Mesh, MeshBasicMaterial, Quaternion, Vector3, type Group } from 'three'
+import { stopAt, type City, type Stop } from '../../config/ride'
+import { useShape, useSharedMap } from './files'
+import { fall, inside, way } from './way'
+
+const { sin, cos, PI } = Math
+
+/** A round soft blot, for shadows and for haze. */
+let blot: CanvasTexture | undefined
+function softBlot() {
+  if (blot) return blot
+  const canvas = document.createElement('canvas')
+  canvas.width = canvas.height = 128
+  const g = canvas.getContext('2d')!, soft = g.createRadialGradient(64, 64, 0, 64, 64, 64)
+  soft.addColorStop(0, '#ffffffff')
+  soft.addColorStop(0.45, '#ffffff99')
+  soft.addColorStop(1, '#ffffff00')
+  g.fillStyle = soft
+  g.fillRect(0, 0, 128, 128)
+  return (blot = new CanvasTexture(canvas))
+}
+
+const LOOP = 236, SPEED = 6.8
+const SIZE = { erick: [1.7, 3.6], rick: [1.9, 3.4], car: [2.1, 4.8], cab: [2.1, 4.8], bus: [3.1, 9.8] }
+
+/** Comes the other way in the far lane, out of one tunnel and into the other. */
+export function Traffic({ i, city, still }: { i: number; city: City; still: boolean }) {
+  const map = useSharedMap('moving'), models = useShape('moving')
+  const { rides, material } = useMemo(() => {
+    const material = new MeshBasicMaterial({ map, side: DoubleSide, toneMapped: false, color: city.tint })
+    const rides = city.traffic.map(([kind]) => {
+      const source = models.getObjectByName(kind) as Mesh, mesh = new Mesh(source.geometry, material)
+      mesh.position.copy(source.position)
+      mesh.scale.copy(source.scale)
+      return mesh
+    })
+    return { rides, material }
+  }, [models, map, city])
+  const group = useRef<Group>(null)
+  useFrame(({ clock }) => {
+    group.current!.children.forEach((g, k) => {
+      const ahead = LOOP / 2 - ((city.traffic[k][1] + (still ? 0 : clock.elapsedTime * SPEED)) % LOOP)
+      const y = fall(i, ahead)
+      g.position.set(1.78, y + 0.02, -ahead)
+      // It heads this way, so what falls away ahead of us is a climb for it
+      g.rotation.set(Math.atan(fall(i, ahead + 1) - y), PI, 0)
+      g.children[0].position.y = still ? 0 : 0.012 * sin(clock.elapsedTime * 11 + k * 2)
+      g.visible = Math.abs(stopAt(i) + ahead - way.d) < 170
+    })
+    material.color.set(city.tint).multiplyScalar(1 - 0.3 * inside(way.d))
+  })
+  return (
+    <group ref={group}>
+      {rides.map((ride, k) => {
+        const [w, l] = SIZE[city.traffic[k][0]]
+        return (
+          <group key={k}>
+            <group><primitive object={ride} /></group>
+            <mesh rotation-x={-PI / 2} position-y={0.03} scale={[w * 1.25, l * 1.2, 1]}>
+              <planeGeometry /><meshBasicMaterial map={softBlot()} color="#000000" transparent opacity={0.6} depthWrite={false} toneMapped={false} />
+            </mesh>
+          </group>
+        )
+      })}
+    </group>
+  )
+}
+
+const FLOCK = 22
+/** Pigeons peck about on the road until the auto comes, burst up in front of it, and circle the landmark. */
+export function Birds({ i, ground, sky, tint }: { i: number; tint: string } & NonNullable<City['birds']>) {
+  const map = useSharedMap('moving'), models = useShape('moving')
+  const { meshes, rest, seeds } = useMemo(() => {
+    const material = new MeshBasicMaterial({ map, side: DoubleSide, toneMapped: false, color: tint })
+    const sources = ['bird', 'wingL', 'wingR'].map((n) => { const m = models.getObjectByName(n) as Mesh; m.updateMatrix(); return m })
+    const meshes = sources.map((m) => { const all = new InstancedMesh(m.geometry, material, FLOCK); all.frustumCulled = false; return all })
+    const seeds = Array.from({ length: FLOCK }, (_, k) => ({ a: k * 2.399, r: Math.sqrt((k + 0.5) / FLOCK), p: (k * 0.618) % 1 }))
+    return { meshes, rest: sources.map((m) => m.matrix.clone()), seeds }
+  }, [models, map, tint])
+  const up = useRef(-1)
+  const tmp = useMemo(() => ({ at: new Vector3(), on: new Vector3(), next: new Vector3(), q: new Quaternion(), e: new Euler(0, 0, 0, 'YXZ'), body: new Matrix4(), wing: new Matrix4(), one: new Vector3(1, 1, 1) }), [])
+  useFrame(({ clock }) => {
+    const ahead = way.d - stopAt(i), t = clock.elapsedTime
+    if (ahead < -45) up.current = -1
+    else if (up.current < 0 && ahead > -14) up.current = t
+    const { at, on, next, q, e, body, wing, one } = tmp
+    const place = (s: (typeof seeds)[number], time: number, out: Vector3) => {
+      const a = s.a + time * (0.42 + 0.1 * s.p)
+      return out.set(sky[0] + (11 + 5 * s.r) * cos(a), sky[1] + 3 * s.p + 1.6 * sin(time * 0.6 + s.a), -sky[2] + (13 + 5 * s.r) * sin(a))
+    }
+    seeds.forEach((s, k) => {
+      const since = up.current < 0 ? -1 : t - up.current - s.p * 0.7
+      const x = ground[0] + 1.9 * s.r * cos(s.a), z = -ground[1] + 3.2 * s.r * sin(s.a)
+      on.set(x + 0.1 * sin(t * 0.7 + s.a), fall(i, -z) + 0.09, z)
+      let beat = 0, fold = 1
+      if (since <= 0) { at.copy(on); e.set(0.5 * Math.max(0, sin(t * 3 + s.a * 5)) ** 4, s.a, 0) }
+      else {
+        const k2 = MathUtils.smootherstep(since, 0, 6.5)
+        place(s, t, at)
+        place(s, t + 0.1, next)
+        e.set(-0.7 * (1 - k2), Math.atan2(-(next.x - at.x), -(next.z - at.z)), 0.35 * k2)
+        at.lerp(on, 1 - k2)
+        at.y += 5 * sin(PI * Math.min(1, since / 6.5)) * (1 - k2)
+        // They glide now and then once they are up
+        beat = sin(t * 26 + s.a * 9) * (since < 5 || sin(t * 0.8 + s.a) > -0.2 ? 0.95 : 0.12)
+        fold = 0
+      }
+      body.compose(at, q.setFromEuler(e), one)
+      meshes[0].setMatrixAt(k, wing.multiplyMatrices(body, rest[0]))
+      for (const side of [1, 2]) {
+        const s2 = side === 1 ? -1 : 1
+        // Folded, a wing lies back along the body
+        wing.makeRotationFromEuler(e.set(0, fold * s2 * -1.35, s2 * (beat + fold * 0.12))).premultiply(body)
+        meshes[side].setMatrixAt(k, wing.multiply(rest[side]))
+      }
+    })
+    meshes.forEach((m) => { m.instanceMatrix.needsUpdate = true })
+  })
+  return <>{meshes.map((m) => <primitive key={m.uuid} object={m} />)}</>
+}
+
+/** Sheets of smoke or mist that drift across the road ahead. */
+export function Haze({ stop, city }: { stop: Stop; city: City }) {
+  const group = useRef<Group>(null)
+  useFrame(({ clock }) => {
+    const t = clock.elapsedTime
+    group.current!.children.forEach((m, k) => {
+      const x = ((t * (0.5 + 0.12 * k) + k * 17) % 70) - 35
+      m.position.set(x, 3 + (k % 3) * 1.4, -28 - k * 11)
+      ;((m as Mesh).material as MeshBasicMaterial).opacity = city.haze * 0.55 * (1 - Math.abs(x) / 35)
+    })
+  })
+  return (
+    <group ref={group}>
+      {Array.from({ length: 6 }, (_, k) => (
+        <mesh key={k} scale={[44, 13, 1]}><planeGeometry /><meshBasicMaterial map={softBlot()} color={stop.horizon} transparent depthWrite={false} toneMapped={false} fog={false} /></mesh>
+      ))}
+    </group>
+  )
+}

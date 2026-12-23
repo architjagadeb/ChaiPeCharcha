@@ -64,7 +64,8 @@ interface Person { torso: Bone; head: Bone; right: Arm; left: Arm; restY: number
 
 /** Shop talk goes round in turns: the customer asks, the shopkeeper answers, her friend chips in. */
 const TALK = 15
-const ACTS: Record<string, (p: Person, t: number) => void> = {
+export type Act = (p: Person, t: number) => void
+const ACTS: Record<string, Act> = {
   driver(p, t) {
     // In over two seconds, out over three, with a short rest
     const c = t % 5.4
@@ -113,8 +114,8 @@ const ACTS: Record<string, (p: Person, t: number) => void> = {
   },
 }
 
-/** Turns the baked people into a jointed model. Runs once per loaded file. */
-export function jointed(source: Mesh, material: MeshBasicMaterial) {
+/** Turns the baked people into a jointed model. Runs once per loaded file. `more` adds to what they can do. */
+export function jointed(source: Mesh, material: MeshBasicMaterial, more: Record<string, Act> = {}) {
   const rigs = source.userData.rig as Rig[]
   const root = new Group()
   const street = new Bone()
@@ -144,7 +145,7 @@ export function jointed(source: Mesh, material: MeshBasicMaterial) {
       const fore = joint(a[1], torso)
       return r.arms[i] ? new Arm(a, upper, fore) : null
     })
-    return { act: ACTS[r.name], person: { torso, head, right: arms[0]!, left: arms[1]!, restY: rest.y } }
+    return { act: more[r.name] ?? ACTS[r.name], person: { torso, head, right: arms[0]!, left: arms[1]!, restY: rest.y } }
   })
   const mesh = new SkinnedMesh(source.geometry, material)
   mesh.position.copy(source.position)

@@ -2,6 +2,24 @@
  * The auto ride from Kashmir to Kanyakumari. All of it is parody written for this site: no real quotes, and nothing
  * claimed about a real person.
  */
+/** A city modelled in blender/ride/cities, with its light baked in. Distances are from where the auto halts, ahead being more. */
+export interface City {
+  /** Which of the auto's three pictures suits it. */
+  light: 'day' | 'golden' | 'night'
+  /** The road falls into an underpass: from, to, and how deep. Same numbers as RAMP in the city's Blender file. */
+  ramp: [from: number, to: number, drop: number]
+  /** Where the view turns while the auto stands: radians left and up, and how narrow it gets. */
+  view: { yaw: number; pitch: number; fov: number }
+  /** Tints the traffic, which is modelled in plain daylight. */
+  tint: string
+  wind: number
+  /** Traffic coming the other way: what, and how far round its loop it starts. */
+  traffic: [kind: 'erick' | 'rick' | 'car' | 'cab' | 'bus', at: number][]
+  /** Pigeons sit here until the auto comes, then circle here. */
+  birds?: { ground: [x: number, ahead: number]; sky: [x: number, up: number, ahead: number] }
+  /** Drifting smoke or mist, 0 to 1. */
+  haze: number
+}
 export interface Stop {
   id: string
   name: string
@@ -19,6 +37,8 @@ export interface Stop {
   /** Where the sun or its glow stands, and its colour. */
   sun: [x: number, y: number, z: number]
   glow: string
+  /** Missing for the cities not rebuilt yet, which come from ride.glb. */
+  city?: City
 }
 
 export const STOPS: Stop[] = [
@@ -32,7 +52,12 @@ export const STOPS: Stop[] = [
     id: 'delhi', name: 'Delhi', place: 'India Gate',
     story: 'Yahan do cheezein saaf nahi hoti: hawa aur neeyat. Committee bani thi, report smog mein kho gayi.',
     song: { id: 'sPkthMfeWMY', from: 130, title: 'Dilli-6' },
-    sky: '#a39c8c', horizon: '#c9bda3', light: '#e6d8bd', ground: '#8f8a62', fog: [14, 140], sun: [0.35, 0.3, -0.9], glow: '#ffc98a',
+sky: '#b9a48f', horizon: '#e9bd92', light: '#e6d8bd', ground: '#8f8a62', fog: [45, 430], sun: [-0.19, 0.25, -1], glow: '#ffd9a0',
+    city: {
+      light: 'golden', ramp: [15, 55, 4.7], view: { yaw: -0.02, pitch: 0.085, fov: 50 }, tint: '#ffdcb8', wind: 0.5, haze: 0.5,
+      traffic: [['erick', 0], ['bus', 62], ['rick', 104], ['car', 150], ['erick', 188]],
+      birds: { ground: [0.9, 13], sky: [0, 17, 62] },
+    },
   },
   {
     id: 'lucknow', name: 'Lucknow', place: 'Rumi Darwaza',
@@ -77,6 +102,8 @@ export const SHARE = { title: 'Chai Pe Charcha', text: 'Auto se Kashmir se Kanya
 /** Metres from one stop to the next, and where along the road the first one is. */
 export const GAP = 170, FIRST = 62
 export const stopAt = (i: number) => FIRST + i * GAP
+/** Where a city's street begins and ends, from its halt. A tunnel joins it to the next. */
+export const ENTRY = -67, EXIT = 55
 
 /** How fast the auto is going, 0 to 1, for its sound. Written by the scene. */
 export const pace = { now: 0 }
