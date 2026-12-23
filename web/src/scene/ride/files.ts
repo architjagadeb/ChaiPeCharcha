@@ -40,6 +40,10 @@ export function useCityFiles(id: string) {
   const { scene } = useLoader(GLTFLoader, url(`${id}.glb`), withMeshopt)
   return { scene, maps: usePictures(cityMaps(id)) }
 }
+/** Brings a city's files into the browser's cache only, so that a slow line has a whole stop's time for them. */
+export function bringCloser(id: string) {
+  for (const f of [url(`${id}.glb`), ...cityMaps(id)]) fetch(f, { priority: 'low' }).then((r) => r.blob()).catch(() => {}) // the city itself asks again
+}
 /** Lets a city go: its shapes leave the graphics memory, and a later visit reads it from the browser's cache. */
 export function dropCity(id: string, scene?: Object3D) {
   scene?.traverse((o) => { ((o as Mesh).geometry as BufferGeometry | undefined)?.dispose() })
