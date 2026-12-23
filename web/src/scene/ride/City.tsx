@@ -1,5 +1,5 @@
 import { useFrame, useThree } from '@react-three/fiber'
-import { Suspense, useEffect, useMemo, useRef } from 'react'
+import { Suspense, useEffect, useMemo, useRef, useState } from 'react'
 import { DoubleSide, Mesh, MeshBasicMaterial, SkinnedMesh, type Group, type Points } from 'three'
 import { ENTRY, EXIT, STOPS, stopAt } from '../../config/ride'
 import { LOOKS, type Look } from '../../config/scenes'
@@ -10,7 +10,7 @@ import { Birds, Boats, Haze, Kites, Smoke, Traffic } from './Moving'
 import { Jam } from './Jam'
 import { Puddles, Rainfall, Train } from './Monsoon'
 import { Sea } from './Sea'
-import { dropCity, useCityFiles } from './files'
+import { bringCloser, dropCity, useCityFiles } from './files'
 import { RIDE_ACTS } from './people'
 import { baseOf, way } from './way'
 
@@ -43,7 +43,7 @@ function Street({ i, still }: { i: number; still: boolean }) {
     const n = sent.current
     if (n < maps.length) { gl.initTexture(maps[n]); sent.current++ }
     else if (n === maps.length) { holder.current!.visible = true; gl.compile(holder.current!, camera, whole); sent.current++ }
-    else if (n === maps.length + 1) { way.ready.add(i); sent.current++ }
+    else if (n === maps.length + 1) { way.ready.add(i); sent.current++; if (STOPS[i + 1]) bringCloser(STOPS[i + 1].id) }
     const ahead = way.d - stopAt(i)
     // Drawn once out of sight before it is needed, so that its shapes are on the card too
     holder.current!.visible = n === maps.length || n === maps.length + 1 || (n > maps.length && ahead > ENTRY - 75 && ahead < EXIT + 12)
@@ -68,9 +68,19 @@ function Street({ i, still }: { i: number; still: boolean }) {
   )
 }
 
-/** One city. If its files do not arrive, the ride goes on through a longer tunnel. */
+/** Seconds the auto drives on in a tunnel for a city that is not there yet. A download can hang without ever failing. */
+const PATIENCE = 20
+
+/** One city. If its files do not arrive, or not in time, the ride goes on through a longer tunnel. */
 export function City({ i, still }: { i: number; still: boolean }) {
+  const [late, setLate] = useState(false), waited = useRef(0)
   useEffect(() => () => { way.failed.delete(i) }, [i])
+  useFrame((_, delta) => {
+    if (late || !way.waiting || way.ready.has(i) || way.failed.has(i)) return
+    waited.current += Math.min(delta, 0.25)
+    if (waited.current > PATIENCE) { way.failed.add(i); dropCity(STOPS[i].id); setLate(true) }
+  })
+  if (late) return null // for good: a street that came now would stand in the tunnel
   return (
     <ModelBoundary name={STOPS[i].name} onError={() => { way.failed.add(i); dropCity(STOPS[i].id) }}>
       <Suspense fallback={null}><Street i={i} still={still} /></Suspense>
