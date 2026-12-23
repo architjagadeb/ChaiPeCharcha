@@ -142,7 +142,7 @@ nav button:focus-visible { opacity: 1; outline: 3px solid #fff; outline-offset: 
 @media (orientation: landscape) and (max-height: 500px) { .loader svg { width: 88px; height: 110px; } .loader-name { margin-top: 10px; } }
 
 /* The auto ride. Painted like the auto: bottle green with yellow lines. */
-main[data-riding="true"] :is(.dock, .tv, .scenes, .status, nav) { visibility: hidden; }
+main[data-riding="true"] :is(.dock, .tv, .scenes, .status, .seller-sign, nav) { visibility: hidden; }
 /* Darkens the street as the auto pulls away */
 .ride-dusk { position: fixed; inset: 0; background: #0d1a12; opacity: 0; pointer-events: none; }
 .ride-dusk[data-on="true"] { opacity: 1; transition: opacity 0.65s ease-in; }
@@ -204,3 +204,70 @@ main[data-riding="true"] :is(.dock, .tv, .scenes, .status, nav) { visibility: hi
   .ride-card p { font-size: 15px; }
 }
 @media (prefers-reduced-motion: reduce) { .ride::before { transition: none; } .ride-wait i { animation: none; width: 100%; opacity: 0.6; } }
+
+/* The debate: the seller's slate, in a wooden frame. The street stays bright beside it, so he can be watched. */
+main[data-debating="true"] :is(.dock, .tv, .scenes, .status, .seller-sign) { opacity: 0; visibility: hidden; transition: opacity 0.25s, visibility 0.25s; }
+.debate { --chalk: #f3efe2; --leaf: #a8cf6f; position: fixed; inset: 0 max(24px, 6vw) 0 auto; width: min(480px, calc(100vw - 24px)); height: fit-content; max-width: none; max-height: calc(100dvh - 32px); margin: auto 0; padding: 0; overflow: visible; border: 0; background: none; color: var(--chalk); touch-action: auto; animation: slate 0.35s ease-out; }
+.debate:focus { outline: none; }
+.debate::backdrop { background: linear-gradient(90deg, #0a080600 35%, #0a0806a6); }
+@keyframes slate { from { transform: translateY(28px); opacity: 0; } }
+.slate { display: flex; flex-direction: column; max-height: calc(100dvh - 32px); padding: 18px 20px 14px; border: 10px solid #7a4d2b; border-radius: 6px; background: #26332f; box-shadow: inset 0 0 0 1px #0007, inset 0 2px 14px #0007, 0 0 0 1px #3d2412, 0 22px 50px #000b; }
+.debate header { position: relative; display: flex; align-items: baseline; gap: 12px; padding: 0 40px 10px 0; border-bottom: 1.5px dashed #f3efe259; }
+.debate h2 { font: 700 27px/1.3 "Kohinoor Devanagari", "Noto Sans Devanagari", "Nirmala UI", sans-serif; }
+.debate header p { font-size: 14px; color: #f3efe2cc; }
+.debate header strong { color: var(--leaf); }
+.debate button { min-height: 44px; font-weight: 600; color: #1c2a12; background: var(--leaf); border-radius: 6px; }
+.debate button:hover:not(:disabled) { background: #bbdd88; }
+.debate button:disabled { opacity: 0.45; cursor: default; }
+.debate :is(button, textarea, ol):focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+.debate button.quiet { color: var(--chalk); background: none; box-shadow: inset 0 0 0 1.5px #f3efe280; }
+.debate button.quiet:hover { background: #f3efe21f; }
+.debate .debate-close { position: absolute; top: -7px; right: -10px; width: 44px; display: grid; place-content: center; padding: 0; color: inherit; background: none; }
+.debate .debate-close:hover { background: #f3efe21f; }
+.debate-close svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; }
+.debate-invite { padding: 12px 0 4px; font-size: 16px; }
+.debate-topics { min-height: 0; overflow-y: auto; padding: 0; list-style: none; }
+.debate-topics li { display: grid; grid-template-columns: 1fr 26px 1fr; align-items: center; padding: 5px 0; text-align: center; }
+.debate-topics li + li { border-top: 1px solid #f3efe226; }
+.debate-topics span { font-size: 13px; color: #f3efe2a6; }
+.debate .debate-topics button { padding: 8px 6px; font-size: 16px; color: var(--chalk); background: none; }
+.debate .debate-topics button:hover { color: #1c2a12; background: var(--leaf); }
+.debate-said { flex: 1 1 auto; min-height: 120px; max-height: 440px; display: flex; flex-direction: column; gap: 10px; margin: 0 -8px; padding: 14px 8px; overflow-y: auto; overscroll-behavior: contain; list-style: none; -webkit-user-select: text; user-select: text; }
+.debate-said li { max-width: 86%; padding: 9px 13px; font-size: 16px; line-height: 1.4; overflow-wrap: anywhere; border-radius: 12px; }
+.debate-said [data-by="him"] { align-self: flex-start; border: 1.5px solid #f3efe28c; border-bottom-left-radius: 2px; }
+.debate-said [data-by="you"] { align-self: flex-end; color: #1c2a12; background: var(--leaf); border-bottom-right-radius: 2px; }
+.debate-said .debate-wait { color: #f3efe2b3; border-style: dashed; }
+.debate-said .debate-prize { max-width: none; display: flex; align-items: center; gap: 14px; padding: 12px 0 0; border-top: 1.5px dashed #f3efe259; border-radius: 0; }
+.debate-prize svg { flex: none; width: 84px; height: 84px; fill: #a8cf6f26; stroke: var(--chalk); stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+.debate-prize .leaf { fill: none; stroke: var(--leaf); }
+.debate-prize h3 { font-size: 19px; line-height: 1.25; }
+.debate-prize p { margin-top: 3px; font-size: 15px; line-height: 1.4; }
+.debate form { display: grid; grid-template-columns: 1fr auto; gap: 6px 10px; }
+.debate textarea { min-width: 0; padding: 9px 12px; resize: none; font: inherit; font-size: 16px; line-height: 1.35; color: var(--chalk); background: #1a2421; border: 1.5px solid #f3efe273; border-radius: 6px; -webkit-user-select: text; user-select: text; }
+.debate textarea::placeholder { color: #f3efe299; }
+.debate small { grid-column: 1 / -1; display: flex; justify-content: space-between; font-size: 13px; font-variant-numeric: tabular-nums; color: #f3efe2cc; }
+.debate-end { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.debate-end span { font-size: 14px; }
+.debate footer { margin-top: 10px; font-size: 12px; line-height: 1.4; color: #f3efe2b8; }
+/* The way to him on an upright phone: a small slate hung at the edge */
+.seller-sign { display: none; }
+@media (orientation: portrait) {
+  .seller-sign { position: absolute; left: -4px; top: 34%; min-height: 44px; display: flex; align-items: center; gap: 4px; padding: 4px 11px 4px 12px; color: #f3efe2; background: #26332f; border: 4px solid #7a4d2b; border-radius: 0 6px 6px 0; font: 700 15px/1.4 "Kohinoor Devanagari", "Noto Sans Devanagari", "Nirmala UI", sans-serif; box-shadow: 0 4px 12px #0008; }
+  .seller-sign svg { width: 12px; height: 12px; fill: none; stroke: #a8cf6f; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+  .seller-sign:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+  .debate { inset: auto 0 calc(12px + env(safe-area-inset-bottom) + var(--keys, 0px)); margin: 0 auto; }
+  .debate-invite { padding-top: 10px; font-size: 15px; }
+  .debate-topics li { padding: 1px 0; }
+  .debate::backdrop { background: linear-gradient(#0a080600 35%, #0a0806a6); }
+  .slate { max-height: min(68dvh, 620px, calc(100dvh - 24px - var(--keys, 0px))); padding: 14px 16px 12px; border-width: 8px; }
+}
+@media (orientation: landscape) and (max-height: 500px) {
+  .debate { right: calc(10px + env(safe-area-inset-right)); max-height: calc(100dvh - 12px); }
+  .slate { max-height: calc(100dvh - 12px); padding: 10px 14px 8px; border-width: 6px; }
+  .debate-topics { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 18px; }
+  .debate-topics li + li { border-top: 0; }
+  .debate .debate-topics button { font-size: 14px; }
+  .debate-said { min-height: 70px; padding-block: 8px; }
+  .debate footer { margin-top: 5px; font-size: 11px; }
+}
+@media (prefers-reduced-motion: reduce) { .debate { animation: none; } }

@@ -6,6 +6,7 @@ import { DRIVER } from './config/ride'
 import { announce, onNoise } from './config/traffic'
 import { savedScene, saveScene, type SceneId } from './config/scenes'
 import { Akhbaar } from './ui/Akhbaar'
+import { Debate } from './ui/Debate'
 import { ErrorBoundary, Failure } from './ui/ErrorBoundary'
 import { Loader } from './ui/Loader'
 import { Radio } from './ui/Radio'
@@ -70,6 +71,10 @@ export default function App() {
   const [hasRead, setHasRead] = useState(false)
   const openPaper = useCallback(() => { setReading(true); setHasRead(true) }, [])
   const closePaper = useCallback(() => setReading(false), [])
+  const [debating, setDebating] = useState(false)
+  const [hasDebated, setHasDebated] = useState(false)
+  const openDebate = useCallback(() => { setSpeech(null); setChatter(null); setDebating(true); setHasDebated(true) }, [])
+  const closeDebate = useCallback(() => setDebating(false), [])
   const { ride, start, leave, next, skip, again, shown: rideShown, arrived, failed } = useRide()
   const riding = ride !== null
   const [hasRidden, setHasRidden] = useState(false)
@@ -124,7 +129,7 @@ export default function App() {
 
   // Someone at the tapri says something every so often. Not over a song, and not while the radio is being used.
   useEffect(() => {
-    if (!ready || speech || videoOn || riding || waking) return
+    if (!ready || speech || videoOn || riding || waking || debating) return
     if (chatter) {
       const timer = window.setTimeout(() => setChatter(null), replyMs(chatter.line) + 1000)
       return () => window.clearTimeout(timer)
@@ -137,11 +142,11 @@ export default function App() {
       setChatter({ name: offer ? 'Aaj ka offer' : 'Tapri pe charcha', line })
     }, 18000)
     return () => window.clearInterval(timer)
-  }, [ready, speech, videoOn, chatter, riding, waking])
+  }, [ready, speech, videoOn, chatter, riding, waking, debating])
 
   // The rally van's promise, once it has come into view
   const busy = useRef(false)
-  useEffect(() => { busy.current = Boolean(speech) || videoOn || reading || riding || waking !== null }, [speech, videoOn, reading, riding, waking])
+  useEffect(() => { busy.current = Boolean(speech) || videoOn || reading || riding || debating || waking !== null }, [speech, videoOn, reading, riding, debating, waking])
   const lastPromise = useRef<string>(undefined)
   useEffect(() => {
     let timer = 0
@@ -162,12 +167,12 @@ export default function App() {
   const speaker = CHARACTERS.find((c) => c.id === speech?.id)
 
   return (
-    <main data-scene={shown} data-riding={riding}>
+    <main data-scene={shown} data-riding={riding} data-debating={debating}>
       <h1 className="sr-only">Chai Pe Charcha, a parody chai tapri</h1>
       <ErrorBoundary>
         <Suspense fallback={null}>
           <Scene scene={scene} onScene={onScene} activeId={speech?.id ?? null} focusedId={focusedId} reducedMotion={reducedMotion}
-            turn={speech?.turn ?? 0} videoOn={videoOn} onSelect={select} onPaper={openPaper} pets={pets} onPet={petDog} onAuto={takeAuto} waking={waking !== null} onWake={onWake} ride={ride} onRide={onRide} onReady={onReady} onContextLost={onLost} />
+            turn={speech?.turn ?? 0} videoOn={videoOn} onSelect={select} onPaper={openPaper} pets={pets} onPet={petDog} onAuto={takeAuto} onSeller={openDebate} debating={debating} waking={waking !== null} onWake={onWake} ride={ride} onRide={onRide} onReady={onReady} onContextLost={onLost} />
         </Suspense>
 
         <Loader open={ready} />
@@ -188,10 +193,16 @@ export default function App() {
               ))}
               <button type="button" onClick={petDog}>Pat the dog</button>
               <button type="button" onClick={openPaper}>Read the newspaper</button>
+              <button type="button" onClick={openDebate}>Debate with the vegetable seller</button>
               <button ref={autoButton} type="button" onClick={takeAuto}>Take an auto ride</button>
             </nav>
-            <Radio speech={speaker && speech ? { name: speaker.name, line: speech.line } : null} chatter={videoOn ? null : chatter} hint={!hasPicked ? 'Tap anyone to talk' : !hasRead ? 'Akhbaar table pe rakha hai' : !hasRidden && window.innerWidth >= window.innerHeight ? 'Auto wale ko jagao, ghoomne chalo' : null} quiet={riding} onScreen={setVideoOn} />
+            <Radio speech={speaker && speech ? { name: speaker.name, line: speech.line } : null} chatter={videoOn ? null : chatter} hint={!hasPicked ? 'Tap anyone to talk' : !hasRead ? 'Akhbaar table pe rakha hai' : !hasDebated ? 'Sabziwale se bahas karke dekho' : !hasRidden && window.innerWidth >= window.innerHeight ? 'Auto wale ko jagao, ghoomne chalo' : null} quiet={riding} onScreen={setVideoOn} />
             {reading && <Akhbaar onClose={closePaper} />}
+            {/* On an upright phone the seller is out of the picture, to the left */}
+            <button type="button" className="seller-sign" aria-label="Debate with the vegetable seller" onClick={openDebate}>
+              <svg viewBox="0 0 12 12" aria-hidden="true"><path d="M8 2L3.5 6 8 10" /></svg><span lang="hi">बहस</span>
+            </button>
+            {debating && <Debate onClose={closeDebate} />}
             <div className="ride-dusk" data-on={waking === 'going'} />
             {ride && <RideCard ride={ride} onNext={next} onSkip={skip} onAgain={again} onLeave={leave} onSound={setSongOn} />}
           </>
