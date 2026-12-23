@@ -41,7 +41,7 @@ void main() {
   gl_FragColor = vec4(c, 1.0);
   #include <colorspace_fragment>
 }`
-const AIR = STOPS.map((s) => ({ sky: new Color(s.sky), horizon: new Color(s.horizon), glow: new Color(s.glow), sun: new Vector3(...s.sun), fog: s.fog, rain: s.city?.rain ? 1 : 0 }))
+const AIR = STOPS.map((s) => ({ sky: new Color(s.sky), horizon: new Color(s.horizon), glow: new Color(s.glow), sun: new Vector3(...s.sun), fog: s.fog, rain: s.city?.rain ? 1 : s.city?.wet ? 0.6 : 0 }))
 
 /** The sky and the fog: they blend from one old city to the next, and change over inside a tunnel. */
 function Air({ still }: { still: boolean }) {

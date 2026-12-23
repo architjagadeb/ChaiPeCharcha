@@ -30,12 +30,7 @@ function places(): Place[][] {
     return out
   }
   return [
-    [], [], [], [], [], // Srinagar, Delhi, Lucknow, Kolkata and Mumbai have streets of their own
-    [ // Bengaluru: nothing moves in the other lane
-      ['vidhana', 30, 84, -0.35, 0.9],
-      ...Array.from({ length: 15 }, (_, i) => [['carblue', 'carwhite', 'taxi', 'carwhite', 'bus', 'carblue'][i % 6], 1.8, -40 + i * 8.6 + (i % 6 === 4 ? 1.5 : 0)] as Place),
-      ...row(['gulmohar', 'tree'], -8.5, -50, 106, 11, false), ...row(['gulmohar', 'tree'], 8.8, -50, 14, 11, false), ...row(['tower', 'tower', 'flats'], -24, -46, 108, 15, true), ...row(['tower', 'flats'], 25, -50, 14, 15, true),
-    ],
+    [], [], [], [], [], [], // All but the last stop have streets of their own
     [ // Kanyakumari
       ['kanya', 2, 126, 0, 1.25], ['cow', 5.6, 13, 2.2],
       ...row(['palm'], -7, -52, 22, 7, false), ...row(['palm'], 7.5, -52, 22, 7, false), ...row(['hut', 'hut', 'palm'], -13, -50, 14, 10, true), ...row(['hut', 'palm'], 14, -50, 14, 10, true),
@@ -137,7 +132,7 @@ function build(file: Object3D) {
   })
 
   // Ground, coloured along the way, up to the beach
-  const start = stopAt(4) + 56, steps = 60
+  const start = stopAt(5) + 56, steps = 32
   const at = new Float32Array((steps + 1) * 6), colours = new Float32Array((steps + 1) * 6), index: number[] = []
   const c = new Color(), next = new Color()
   for (let i = 0; i <= steps; i++) {
@@ -186,10 +181,10 @@ export function OldCities({ still }: { still: boolean }) {
     const t = clock.elapsedTime, { land, sets, outside, waves } = world
     const { a, b, t: k } = between(way.d + 25)
     // Not to be seen from inside a new city, only through the far end of its tunnel
-    holder.current!.visible = way.d > stopAt(4) + 75
+    holder.current!.visible = way.d > stopAt(5) + 75
     if (!holder.current!.visible) return
     // A hand's breadth under the tunnel floors, so that the old road does not show through them
-    land.position.y = baseOf(5) - 0.2
+    land.position.y = baseOf(6) - 0.2
     outside.color.lerpColors(LIGHT[a], LIGHT[b], MathUtils.smoothstep(k, 0.3, 0.85))
     const fog = scene.fog as Fog
     for (const s of sets) s.mesh.visible = s.to > way.d && s.from < way.d + fog.far

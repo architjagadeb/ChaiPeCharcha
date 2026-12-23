@@ -10,7 +10,7 @@ import { keepLamps } from './Moving'
 import { fall, way } from './way'
 
 /*
- * Mumbai's rain: drops and splash rings, puddles that mirror the street, waves that break on the sea wall, and the local.
+ * Mumbai's rain: drops and splash rings, waves that break on the sea wall. Puddles that mirror the street, and the trains.
  * All of it moves on the graphics card, from random numbers and a clock.
  */
 const NOISE = `
@@ -196,9 +196,9 @@ export function Puddles({ i, still }: { i: number; still: boolean }) {
 }
 
 const COACH = 14.1, COACHES = 6, LINE = 330
-/** The local runs beside the road, behind the flats and out along the bay. */
-export function Local({ track, every, tint, still }: NonNullable<City['local']> & { tint: string; still: boolean }) {
-  const map = useSharedMap('moving'), source = useShape('moving').getObjectByName('local') as Mesh
+/** Mumbai's local, or Bengaluru's metro, on its line beside the road. */
+export function Train({ kind, track, every, tint, still }: NonNullable<City['train']> & { tint: string; still: boolean }) {
+  const map = useSharedMap('moving'), source = useShape('moving').getObjectByName(kind) as Mesh
   const { train, material } = useMemo(() => {
     const material = new MeshBasicMaterial({ map, side: DoubleSide, toneMapped: false, color: tint })
     keepLamps(material)
