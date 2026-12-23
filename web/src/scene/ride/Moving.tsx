@@ -1,7 +1,7 @@
 import { useFrame } from '@react-three/fiber'
-import { useMemo, useRef } from 'react'
-import { CanvasTexture, DoubleSide, Euler, InstancedMesh, MathUtils, Matrix4, Mesh, MeshBasicMaterial, Quaternion, Vector3, type Group } from 'three'
-import { stopAt, type City, type Stop } from '../../config/ride'
+import { useEffect, useMemo, useRef } from 'react'
+import { BufferAttribute, BufferGeometry, CanvasTexture, DoubleSide, Euler, InstancedMesh, MathUtils, Matrix4, Mesh, MeshBasicMaterial, Points, PointsMaterial, Quaternion, Vector3, type Group } from 'three'
+import { EXIT, stopAt, STOPS, type City, type Stop } from '../../config/ride'
 import { useShape, useSharedMap } from './files'
 import { fall, inside, way } from './way'
 
@@ -119,6 +119,68 @@ export function Birds({ i, ground, sky, tint }: { i: number; tint: string } & No
     meshes.forEach((m) => { m.instanceMatrix.needsUpdate = true })
   })
   return <>{meshes.map((m) => <primitive key={m.uuid} object={m} />)}</>
+}
+
+const LAKE_LOOP = 170
+/** Shikaras, each paddled along its own line on the water. */
+export function Boats({ water, list, tint, still }: NonNullable<City['boats']> & { tint: string; still: boolean }) {
+  const map = useSharedMap('moving'), source = useShape('moving').getObjectByName('boat') as Mesh
+  const material = useMemo(() => new MeshBasicMaterial({ map, side: DoubleSide, toneMapped: false, color: tint }), [map, tint])
+  useEffect(() => () => material.dispose(), [material])
+  const group = useRef<Group>(null)
+  useFrame(({ clock }) => {
+    const t = still ? 0 : clock.elapsedTime
+    group.current!.children.forEach((g, k) => {
+      const [x, start, dir] = list[k]
+      // Each stroke of the paddle pushes it on a little
+      const gone = 1.15 * t + 0.16 * sin(t * 1.5 + k)
+      const ahead = MathUtils.euclideanModulo(start + dir * gone + 70, LAKE_LOOP) - 70
+      g.position.set(x + 0.3 * sin(t * 0.12 + k), water + 0.02 * sin(t * 1.1 + k), -ahead)
+      g.rotation.set(0.008 * sin(t * 1.5 + k), (dir > 0 ? 0 : PI) + 0.03 * sin(t * 0.2 + k), 0.018 * sin(t * 0.9 + k * 2))
+    })
+  })
+  return (
+    <group ref={group}>
+      {list.map((_, k) => (
+        <group key={k}>
+          <mesh geometry={source.geometry} material={material} position={source.position} scale={source.scale} />
+          <mesh rotation-x={-PI / 2} position-y={0.03} scale={[2.6, 11, 1]}>
+            <planeGeometry /><meshBasicMaterial map={softBlot()} color="#0b1c22" transparent opacity={0.6} depthWrite={false} toneMapped={false} />
+          </mesh>
+        </group>
+      ))}
+    </group>
+  )
+}
+
+/** Falling snow round the auto, none of it inside. It stays with the auto, so it is not part of the sliding country. */
+export function Snowfall() {
+  const flakes = useMemo(() => {
+    const points = new Points(new BufferGeometry(), new PointsMaterial({ color: '#ffffff', size: 0.1, map: softBlot(), transparent: true, opacity: 0.9, depthWrite: false, toneMapped: false }))
+    points.geometry.setAttribute('position', new BufferAttribute(Float32Array.from({ length: 700 * 3 }, () => Math.random()), 3))
+    points.frustumCulled = false
+    return points
+  }, [])
+  useEffect(() => () => { flakes.geometry.dispose(); flakes.material.dispose() }, [flakes])
+  useFrame(({ clock }, rawDelta) => {
+    const delta = Math.min(rawDelta, 0.05), t = clock.elapsedTime
+    const i = STOPS.findIndex((s, k) => s.city?.snow && !way.failed.has(k) && way.d < stopAt(k) + EXIT - 3 && way.d > stopAt(k) - 70)
+    flakes.visible = i >= 0
+    if (i < 0) return
+    // Not in the tunnel ahead
+    const end = Math.max(-30, way.d - stopAt(i) - EXIT)
+    const p = flakes.geometry.getAttribute('position') as BufferAttribute
+    for (let k = 0; k < p.count; k++) {
+      let x = p.getX(k), y = p.getY(k) - delta * (0.9 + (k % 7) * 0.08), z = p.getZ(k) + way.speed * delta
+      if (y < 0 || z > -2.3 || z < end || Math.abs(x) > 17) {
+        const anywhere = y >= 0 || k % 2
+        x = (Math.random() - 0.5) * 34; y = anywhere ? Math.random() * 10 : 10; z = -2.3 + Math.random() * (end + 2.3)
+      }
+      p.setXYZ(k, x + sin(t + k) * delta * 0.3, y, z)
+    }
+    p.needsUpdate = true
+  })
+  return <primitive object={flakes} />
 }
 
 /** Sheets of smoke or mist that drift across the road ahead. */

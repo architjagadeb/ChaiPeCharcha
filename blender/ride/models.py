@@ -3,9 +3,9 @@ with their pictures. Run: blender -b --factory-startup -P models.py -- auto|movi
                           blender -b --factory-startup -P models.py -- moving|tunnel out.png          (just look)
 Traffic is modelled heading +y, one kind every 8 metres along x, and lit by a plain soft sky; the web side tints it for each city."""
 import os, sys; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from kit import *; import kit, citybake as bake, auto, numpy as np
-def use(set_): global S; S = set_; kit.use(set_)
-KINDS = ['erick', 'rick', 'car', 'cab', 'bus', 'bird', 'wingL', 'wingR']; HOME = {k: i * 8. for i, k in enumerate(KINDS)}; HOME |= dict(wingL=HOME['bird'] + 1, wingR=HOME['bird'] + 2)
+from kit import *; import kit, boats, citybake as bake, auto, numpy as np
+def use(set_): global S; S = set_; kit.use(set_); boats.use(set_)
+KINDS = ['erick', 'rick', 'car', 'cab', 'bus', 'bird', 'wingL', 'wingR', 'boat']; SMALL = ('bird', 'wingL', 'wingR'); HOME = {k: i * 8. for i, k in enumerate(KINDS)}; HOME |= dict(wingL=HOME['bird'] + 1, wingR=HOME['bird'] + 2)
 RUB, IRN, CHR = (.02, .02, .022), (.05, .05, .055), (.6, .6, .6)
 
 def wheel(x, y, r, w=.1, M=None):
@@ -91,7 +91,7 @@ def tunnel():
 def build(which):
     kit.SHEET = ('delhi', 3692)
     if which == 'tunnel': return tunnel()
-    for k, f in dict(erick=erick, rick=rick, car=lambda: saloon('car', (.62, .62, .6), False), cab=lambda: saloon('cab', (.75, .42, .015), True), bus=bus, bird=bird, wingL=lambda: wing(-1), wingR=lambda: wing(1)).items(): use(k); f()
+    for k, f in dict(erick=erick, rick=rick, car=lambda: saloon('car', (.62, .62, .6), False), cab=lambda: saloon('cab', (.75, .42, .015), True), bus=bus, bird=bird, wingL=lambda: wing(-1), wingR=lambda: wing(1), boat=lambda: boats.shikara(at(HOME['boat']), rower=True)).items(): use(k); f()
 def scene(which):
     bpy.ops.wm.read_factory_settings(use_empty=True); m._cache.clear(); group.clear(); people.RIG.clear(); R.seed(7); street.MODE = 'night'; w = bpy.data.worlds.new('w'); sc = bpy.context.scene; sc.world = w; w.use_nodes = True; b = w.node_tree.nodes['Background']; build(which); finish(); sc.view_settings.view_transform = 'AgX'
     if which == 'tunnel': b.inputs[0].default_value = (1, .8, .6, 1); b.inputs[1].default_value = .05; sc.view_settings.exposure = .8
@@ -126,7 +126,7 @@ if __name__ == '__main__':
         if which == 'tunnel': copies()
         parts = {k: group.pop(k) for k in (['tunnel'] if which == 'tunnel' else KINDS)}; o = bake.join(parts, which, False); n = len(o.data.vertices); o.data.attributes.new('dens', 'FLOAT', 'POINT').data.foreach_set('value', np.ones(n, np.float32) * .15); ok = np.ones(len(o.data.polygons), bool)
         if which == 'moving':     # birds are small but come close; what is under a car is never seen
-            pt = np.empty(n, np.int32); o.data.attributes['part'].data.foreach_get('value', pt); o.data.attributes['dens'].data.foreach_set('value', np.where(pt >= 5, .4, .15).astype(np.float32)); no = np.empty(len(ok) * 3); o.data.polygons.foreach_get('normal', no); ce = np.empty(len(ok) * 3); o.data.polygons.foreach_get('center', ce); pf = pt[[p.vertices[0] for p in o.data.polygons]]; ok = (pf >= 5) | (no.reshape(-1, 3)[:, 2] > -.9) | (ce.reshape(-1, 3)[:, 2] > 1.5)
+            pt = np.empty(n, np.int32); o.data.attributes['part'].data.foreach_get('value', pt); o.data.attributes['dens'].data.foreach_set('value', np.where((pt >= 5) & (pt < 8), .4, .15).astype(np.float32)); no = np.empty(len(ok) * 3); o.data.polygons.foreach_get('normal', no); ce = np.empty(len(ok) * 3); o.data.polygons.foreach_get('center', ce); pf = pt[[p.vertices[0] for p in o.data.polygons]]; ok = (pf >= 5) | (no.reshape(-1, 3)[:, 2] > -.9) | (ce.reshape(-1, 3)[:, 2] > 1.5)
         bake.unwrap(o, ok); bake.pictures(bake.light_picture(o, 2048), which)
-        for i, k in enumerate(parts): bake.shape(k, o, ok, i, (HOME[k], 0, 1 if i >= 5 else 0) if which == 'moving' else (0, 0, 0))
+        for i, k in enumerate(parts): bake.shape(k, o, ok, i, (HOME[k], 0, 1 if k in SMALL else 0) if which == 'moving' else (0, 0, 0))
     bake.finish_file(which)

@@ -6,7 +6,7 @@ import { LOOKS, type Look } from '../../config/scenes'
 import { ModelBoundary } from '../ModelBoundary'
 import { Leaves } from '../StreetLife'
 import { jointed, StreetPeople } from '../StreetPeople'
-import { Birds, Haze, Traffic } from './Moving'
+import { Birds, Boats, Haze, Traffic } from './Moving'
 import { dropCity, useCityFiles } from './files'
 import { RIDE_ACTS } from './people'
 import { baseOf, way } from './way'
@@ -52,6 +52,7 @@ function Street({ i, still }: { i: number; still: boolean }) {
       {leaves && <Leaves points={leaves} look={look} still={still} size={leaves.userData.leaf as number} />}
       {!still && <Haze stop={stop} city={city} />}
       {!still && city.birds && <Birds i={i} {...city.birds} tint={city.tint} />}
+      {city.boats && <Boats {...city.boats} tint={city.tint} still={still} />}
       <Traffic i={i} city={city} still={still} />
     </group>
   )

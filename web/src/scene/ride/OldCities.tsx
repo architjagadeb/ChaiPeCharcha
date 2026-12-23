@@ -2,7 +2,7 @@ import { useFrame } from '@react-three/fiber'
 import { useEffect, useMemo, useRef } from 'react'
 import {
   BufferAttribute, BufferGeometry, CanvasTexture, Color, DoubleSide, Fog, Group, InstancedMesh, MathUtils, Matrix4, Mesh, MeshBasicMaterial,
-  PlaneGeometry, Points, PointsMaterial, RepeatWrapping, SRGBColorSpace, Vector3, type Object3D,
+  PlaneGeometry, RepeatWrapping, SRGBColorSpace, Vector3, type Object3D,
 } from 'three'
 import { STOPS, stopAt } from '../../config/ride'
 import { useOldFile } from './files'
@@ -30,10 +30,7 @@ function places(): Place[][] {
     return out
   }
   return [
-    [ // Srinagar: the lake on the left, the town on the right
-      ['shikara', -10.5, 20, 0.5], ['shikara', -17, 38, -0.7], ['shikara', -25, 15, 1.3], ['houseboat', -36, 58, 0.5], ['houseboat', -50, 40, 0.35], ['houseboat', -34, 92, 0.2],
-      ...row(['chalet'], 13, -50, 100, 17, true), ...row(['pine'], 7.5, -56, 105, 9, false, 0.8), ...row(['pine', 'pine', 'chalet'], 24, -40, 108, 10, false, 1.3),
-    ],
+    [], // Srinagar and
     [], // Delhi has a street of its own
     [ // Lucknow
       ['rumi', 0, 78], ['cow', -4.6, 17, 0.9], ['taxi', 1.9, 27],
@@ -90,13 +87,6 @@ const ripples = () => picture(256, 256, (g) => {
     g.fillRect((i * 151) % 256, y, w, 2)
   }
 })
-const flake = () => picture(32, 32, (g) => {
-  const soft = g.createRadialGradient(16, 16, 0, 16, 16, 16)
-  soft.addColorStop(0, '#ffffff')
-  soft.addColorStop(1, '#ffffff00')
-  g.fillStyle = soft
-  g.fillRect(0, 0, 32, 32)
-})
 const HINDI = '"Kohinoor Devanagari", "Noto Sans Devanagari", "Nirmala UI", sans-serif'
 const NAMES = ['श्रीनगर', 'दिल्ली', 'लखनऊ', 'कोलकाता', 'मुंबई', 'बेंगलुरु', 'कन्याकुमारी']
 
@@ -118,9 +108,8 @@ function build(file: Object3D) {
   })
   const basic = (o: ConstructorParameters<typeof MeshBasicMaterial>[0]) => keep(new MeshBasicMaterial({ toneMapped: false, ...o }))
   const outside = basic({ vertexColors: true, side: DoubleSide })
-  const far = basic({ vertexColors: true, side: DoubleSide, fog: false })
 
-  const near = new Group(), land = new Group()
+  const land = new Group()
 
   // Scenery, one set of copies per model and stop, so whole stops can be left out while they are far away
   const sets: { mesh: InstancedMesh; from: number; to: number }[] = []
@@ -196,21 +185,9 @@ function build(file: Object3D) {
   waves.wrapS = waves.wrapT = RepeatWrapping
   const sea = (color: string) => basic({ color, map: waves })
   const river = stopAt(3)
-  flat(250, stopAt(0) - 130, stopAt(0) + 100, -132, 0.08, sea('#86abc4'), 26)
   flat(520, river + 34, river + 132, 0, 0.08, sea('#8c8d78'), 26)
   flat(250, stopAt(4) - 34, stopAt(4) + 116, -133.5, 0.08, sea('#7f90a8'), 26)
   flat(700, SHORE + 8, SHORE + 420, 0, 0.09, sea('#b08a96'), 26)
-
-  // Mountains stay on the horizon and sink behind it on the way south
-  const hills = new Group()
-  for (const [x, z, size, yaw] of [[-60, -300, 2.3, 0.1], [130, -330, 2.6, -0.25], [-250, -290, 2.4, 0.5]]) {
-    const ridge = new Mesh(source('peak').geometry, far)
-    source('peak').updateMatrix()
-    ridge.matrixAutoUpdate = false
-    ridge.matrix.makeTranslation(x, 0, z).multiply(turn.makeRotationY(yaw)).scale(new Vector3(size, size, size)).multiply(source('peak').matrix)
-    hills.add(ridge)
-  }
-  near.add(hills)
 
   const train = new Mesh(source('train').geometry, outside)
   source('train').updateMatrix()
@@ -218,12 +195,7 @@ function build(file: Object3D) {
   train.frustumCulled = false
   land.add(train)
 
-  const flakes = new Points(keep(new BufferGeometry()), keep(new PointsMaterial({ color: '#ffffff', size: 0.1, map: keep(flake()), transparent: true, depthWrite: false, toneMapped: false })))
-  flakes.geometry.setAttribute('position', new BufferAttribute(Float32Array.from({ length: 420 * 3 }, () => Math.random()), 3))
-  flakes.frustumCulled = false
-  near.add(flakes)
-
-  return { near, land, sets, outside, far, hills, waves, train, trainRest: source('train').matrix.clone(), flakes, dispose: () => made.forEach((m) => m.dispose()) }
+  return { land, sets, outside, waves, train, trainRest: source('train').matrix.clone(), dispose: () => made.forEach((m) => m.dispose()) }
 }
 
 const LIGHT = STOPS.map((s) => new Color(s.light))
@@ -233,46 +205,24 @@ export function OldCities({ still }: { still: boolean }) {
   const world = useMemo(() => build(file.scene), [file])
   useEffect(() => () => world.dispose(), [world])
   const holder = useRef<Group>(null)
-  useFrame(({ clock, scene }, rawDelta) => {
-    const delta = Math.min(rawDelta, 0.05), t = clock.elapsedTime, { land, sets, outside, far, hills, waves, train, trainRest, flakes } = world
+  useFrame(({ clock, scene }) => {
+    const t = clock.elapsedTime, { land, sets, outside, waves, train, trainRest } = world
     const { a, b, t: k } = between(way.d + 25)
     // Not to be seen from inside a new city, only through the far end of its tunnel
-    const here = way.d < stopAt(0) + 70 ? 0 : way.d > stopAt(1) + 75 ? 2 : -1
-    holder.current!.visible = here >= 0
-    if (here < 0) return
+    holder.current!.visible = way.d > stopAt(1) + 75
+    if (!holder.current!.visible) return
     // A hand's breadth under the tunnel floors, so that the old road does not show through them
-    land.position.y = baseOf(here) - 0.2
+    land.position.y = baseOf(2) - 0.2
     outside.color.lerpColors(LIGHT[a], LIGHT[b], MathUtils.smoothstep(k, 0.3, 0.85))
     const fog = scene.fog as Fog
     for (const s of sets) s.mesh.visible = s.to > way.d && s.from < way.d + fog.far
-    const north = 1 - MathUtils.smoothstep(way.d, stopAt(0) + 25, stopAt(0) + 105)
-    hills.visible = north > 0
-    hills.position.y = -80 * (1 - north)
-    far.color.copy(fog.color).lerp(outside.color, 0.8)
     if (!still) waves.offset.set(Math.sin(t * 0.25) * 0.05, t * 0.022)
     const trainAt = stopAt(4) - 70 + ((still ? 130 : t * 15) % 240)
     train.visible = Math.abs(way.d - stopAt(4)) < 200
     train.matrix.makeTranslation(10.5, 0, -trainAt).multiply(trainRest)
-
-    flakes.visible = way.d < stopAt(0) + 54 && !still
-    if (!flakes.visible) return
-    ;(flakes.material as PointsMaterial).opacity = 0.9 * north
-    const p = flakes.geometry.getAttribute('position') as BufferAttribute
-    for (let i = 0; i < p.count; i++) {
-      let x = p.getX(i), y = p.getY(i) - delta * (0.9 + (i % 7) * 0.08), z = p.getZ(i) + way.speed * delta
-      if (y < 0 || y > 9 || z > 0 || z < -26 || Math.abs(x) > 16) {
-        const recycled = y > 9 || z < -26 || Math.abs(x) > 16 || i % 2
-        x = (Math.random() - 0.5) * 32; y = recycled ? Math.random() * 9 : 9; z = -2.3 - Math.random() * 23.7
-      }
-      // None inside the auto
-      if (z > -4) z = -26
-      p.setXYZ(i, x + Math.sin(t + i) * delta * 0.3, y, z)
-    }
-    p.needsUpdate = true
   })
   return (
     <group ref={holder}>
-      <primitive object={world.near} />
       <Slide><primitive object={world.land} /></Slide>
     </group>
   )
