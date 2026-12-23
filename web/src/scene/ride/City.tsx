@@ -7,6 +7,7 @@ import { ModelBoundary } from '../ModelBoundary'
 import { Leaves } from '../StreetLife'
 import { jointed, StreetPeople } from '../StreetPeople'
 import { Birds, Boats, Haze, Kites, Smoke, Traffic } from './Moving'
+import { Local, Puddles, Rainfall } from './Monsoon'
 import { dropCity, useCityFiles } from './files'
 import { RIDE_ACTS } from './people'
 import { baseOf, way } from './way'
@@ -56,6 +57,9 @@ function Street({ i, still }: { i: number; still: boolean }) {
       {city.kites && <Kites still={still} />}
       {!still && city.smoke && <Smoke list={city.smoke} />}
       <Traffic i={i} city={city} still={still} />
+      {city.local && <Local {...city.local} tint={city.tint} still={still} />}
+      {city.rain && <Puddles i={i} still={still} />}
+      {city.rain && !still && <Rainfall i={i} />}
     </group>
   )
 }

@@ -5,7 +5,7 @@ Traffic is modelled heading +y, one kind every 8 metres along x, and lit by a pl
 import os, sys; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from kit import *; import kit, boats, tonga, citybake as bake, auto, numpy as np
 def use(set_): global S; S = set_; kit.use(set_); boats.use(set_); tonga.use(set_)
-KINDS = ['erick', 'rick', 'car', 'cab', 'bus', 'bird', 'wingL', 'wingR', 'boat', 'tonga', 'leg', 'tram', 'ferry']; SMALL = ('bird', 'wingL', 'wingR'); HOME = {k: i * 8. for i, k in enumerate(KINDS)}; HOME |= dict(wingL=HOME['bird'] + 1, wingR=HOME['bird'] + 2)
+KINDS = ['erick', 'rick', 'car', 'cab', 'bus', 'bird', 'wingL', 'wingR', 'boat', 'tonga', 'leg', 'tram', 'ferry', 'kaali', 'local']; SMALL = ('bird', 'wingL', 'wingR'); HOME = {k: i * 8. for i, k in enumerate(KINDS)}; HOME |= dict(wingL=HOME['bird'] + 1, wingR=HOME['bird'] + 2)
 RUB, IRN, CHR = (.02, .02, .022), (.05, .05, .055), (.6, .6, .6)
 
 def wheel(x, y, r, w=.1, M=None):
@@ -65,6 +65,33 @@ def tram():
     box(S, K, (0, 4.76, 2.66), (1.25, .06, .32), .01, M=M); box(S, m.glow((1, .62, .16), 3.2), (0, 4.8, 2.66), (1.1, .01, .2), M=M); torus(S, m.gloss(CHR, .15, .95), (0, 4.75, 1.08), .17, .03, (0, 1, 0), M, 20, 6); cyl(S, m.glow((1, .92, .75), 9), M @ V((0, 4.72, 1.08)), M @ V((0, 4.77, 1.08)), .155, n=18)
     box(S, K, (0, 0, .34), (1.7, 7.6, .3), .03, M=M); box(S, K, (0, 4.85, .5), (1.5, .2, .16), .04, M=M); [cyl(S, K, M @ V((s * .62, y, .33)), M @ V((s * .78, y, .33)), .33, n=18) for s in (-1, 1) for y in (-2.6, -1.4, 1.4, 2.6)]
     tube(S, K, [(0, .6, 3.2), (0, -3.4, 5.4)], .03, 6, M); box(S, K, (0, .5, 3.28), (.5, 1.0, .12), .02, M=M); seated(M @ at(0, 3.9, .75, pi), (.5, .42, .24))
+def standing(M, shirt, tone=(.3, .16, .09)):
+    people.S = S; K = people.skin(tone); B = people.blob; B(m.cloth(shirt), [('l', [(0, 0, .95), (0, 0, 1.3)], [.15, .15]), ('l', [(-.17, 0, 1.37), (.17, 0, 1.37)], [.065, .065]), ('l', [(.19, 0, 1.36), (.34, -.08, 1.62), (.3, -.1, 1.9)], [.055, .045, .04]), ('l', [(-.19, 0, 1.36), (-.25, -.04, 1.1), (-.22, -.14, .92)], [.055, .045, .04])], .055, 2, .5, M); B(m.cloth((.13, .13, .16)), [('l', [(s * .09, 0, .9), (s * .1, 0, .08)], [.095, .065]) for s in (-1, 1)], .055, 2, .5, M); ball(S, K, (0, -.02, 1.57), .115, (.9, 1, 1.12), M, 9); ball(S, m.cloth((.015, .012, .01)), (0, .015, 1.62), .115, (.95, 1, .95), M, 8)
+def kaali():
+    """The black and yellow taxi of Bombay: yellow above the windows' sill, black below, a rack on the roof."""
+    saloon('kaali', (.022, .022, .024), True); M = at(HOME['kaali']); Y = m.gloss((.78, .5, .03), .16); K = m.gloss(IRN, .5); ys = [-.95, -.35, .35, .8]; zs = [1.375, 1.475, 1.455, 1.13]
+    grid(S, Y, lambda u, v: ((lambda y: (.615 * (2 * u - 1), y, float(np.interp(y, ys, zs)) + .012 - .05 * abs(2 * u - 1) ** 4))(-.92 + 1.3 * v)), 12, 12, M)
+    for s in (-1, 1): tube(S, Y, [(s * .69, -1.16, 1.0), (s * .66, -.84, 1.38), (s * .64, -.3, 1.43), (s * .65, .3, 1.4), (s * .69, .74, 1.0)], .04, 8, M); box(S, Y, (s * .69, -.2, 1.18), (.03, .09, .42), .01, M=M)
+    tube(S, Y, [(-.62, .34, 1.4), (0, .36, 1.42), (.62, .34, 1.4)], .035, 8, M)
+    for s in (-1, 1): [tube(S, K, [(s * .42, y, 1.45), (s * .42, y, 1.6)], .012, 5, M) for y in (-.7, -.3, .1)]; tube(S, K, [(s * .42, -.75, 1.6), (s * .42, .2, 1.6)], .014, 5, M)
+    [tube(S, K, [(-.42, y, 1.6), (.42, y, 1.6)], .012, 5, M) for y in (-.7, -.45, -.2, .05)]; box(S, m.wood((.25, .12, .06)), (-.1, -.42, 1.7), (.5, .36, .18), .03, M=M); box(S, m.cloth((.1, .22, .42)), (.24, -.05, 1.68), (.28, .3, .14), .05, M=M)
+def local():
+    """One coach of a Mumbai local with a driver's face, white and violet, its doors open and people in them. Coupled, it makes the whole train."""
+    M = at(HOME['local']); W_, P_, K, G = m.paint((.58, .57, .54), .3, .45), m.paint((.17, .045, .27), .3, .4), m.gloss(RUB, .6), m.gloss((.5, .5, .5), .3, .8); L, In = m.glow((1, .84, .58), 1.5), m.glow((1, .8, .52), .85); H_, D = 1.52, (-4.5, 0, 4.5); r = random.Random(3)
+    spans = [(-6.8, -5.2), (-3.8, -.7), (.7, 3.8), (5.2, 6.8)]
+    for s in (-1, 1):
+        for a, b in spans:
+            for mat, z0, z1 in ((P_, .5, 1.12), (W_, 1.12, 1.42), (W_, 2.2, 2.62), (P_, 2.62, 2.84)): box(S, mat, (s * H_, (a + b) / 2, (z0 + z1) / 2), (.08, b - a, z1 - z0), M=M)
+            box(S, L, (s * (H_ - .04), (a + b) / 2, 1.81), (.02, b - a, .8), M=M); n = max(1, round((b - a) / 1.03)); [box(S, W_, (s * H_, a + (b - a) * k / n, 1.81), (.09, .16, .8), M=M) for k in range(n + 1)]; [box(S, G, (s * (H_ + .02), (a + b) / 2, z), (.02, b - a, .025), M=M) for z in (1.6, 1.78, 1.96)]
+            [ball(S, people.skin((.3, .16, .09)), (s * 1.44, a + (b - a) * (k + .5) / n, 1.66), .13, M=M, n=8) for k in range(n)]
+        for y in D:
+            box(S, In, (s * 1.0, y, 1.65), (.02, 1.5, 2.2), M=M); [box(S, W_, (s * 1.27, y + e * .72, 1.65), (.55, .05, 2.3), M=M) for e in (-1, 1)]; box(S, K, (s * 1.3, y, .54), (.5, 1.4, .08), M=M); box(S, P_, (s * H_, y, 2.74), (.08, 1.45, .24), M=M); cyl(S, G, M @ V((s * 1.5, y, .55)), M @ V((s * 1.5, y, 2.65)), .022, n=6)
+            for q in (-.36, .32): standing(M @ at(s * 1.32, y + q, .56, s * pi / 2) @ Matrix.Scale(.98, 4), BRIGHT[r.randrange(8)] if r.random() < .6 else (.6, .58, .52))
+    grid(S, W_, lambda u, v: (1.56 * (2 * u - 1), -6.8 + 13.6 * v, 2.84 + .42 * (1 - abs(2 * u - 1) ** 2.6)), 18, 2, M); [box(S, m.gloss((.4, .4, .4), .4, .5), (0, y, 3.3), (1.1, 1.5, .18), .04, M=M) for y in (-3.2, 3.2)]
+    grid(S, W_, lambda u, v: (1.54 * (2 * u - 1), 6.8 + .28 * (1 - (2 * u - 1) ** 2), .5 + 2.6 * v), 14, 3, M); grid(S, P_, lambda u, v: (1.55 * (2 * u - 1), 6.81 + .28 * (1 - (2 * u - 1) ** 2), .5 + .62 * v), 14, 2, M); grid(S, m.gloss((.75, .5, .03), .4), lambda u, v: (1.55 * (2 * u - 1), 6.82 + .28 * (1 - (2 * u - 1) ** 2), 1.12 + .2 * v), 14, 2, M); [grid(S, m.glass(), lambda u, v: (s * .74 + .5 * (2 * u - 1), 6.84 + .28 * (1 - (s * .74 + .5 * (2 * u - 1)) ** 2 / 2.4), 1.65 + .75 * v), 6, 2, M) for s in (-1, 1)]
+    box(S, K, (0, 7.04, 2.72), (1.6, .14, .34), .02, M=M); box(S, m.glow((1, .5, .08), 3), (0, 7.12, 2.72), (1.3, .01, .2), M=M); [cyl(S, m.glow((1, .94, .8), 9), M @ V((s * .95, 6.95, 1.42)), M @ V((s * .95, 7.0, 1.42)), .13, n=14) for s in (-1, 1)]; grid(S, W_, lambda u, v: (1.54 * (2 * u - 1), -6.8, .5 + 2.6 * v), 2, 2, M)
+    box(S, K, (0, 0, .4), (2.3, 12.8, .24), M=M); box(S, K, (0, 7.05, .5), (2.4, .3, .2), .04, M=M); [cyl(S, K, M @ V((s * .68, y, .38)), M @ V((s * .84, y, .38)), .42, n=18) for s in (-1, 1) for y in (-5, -3.4, 3.4, 5)]
+    tube(S, K, [(0, 1.2, 3.35), (0, .1, 4.3), (0, .9, 5.35)], .03, 5, M); box(S, K, (0, .9, 5.38), (1.3, .08, .05), M=M)
 def horse_cart():
     M = at(HOME['tonga']); tonga.tonga(M, False); seated(M @ at(0, -.92, .72, pi), (.6, .56, .46)); seated(M @ at(-.24, -1.76, .72), (.55, .08, .2), tone=(.33, .18, .1)); seated(M @ at(.24, -1.76, .72), (.1, .3, .28))
 def bird():
@@ -105,7 +132,7 @@ def tunnel():
 def build(which):
     kit.SHEET = ('delhi', 3692)
     if which == 'tunnel': return tunnel()
-    for k, f in dict(erick=erick, rick=rick, car=lambda: saloon('car', (.62, .62, .6), False), cab=lambda: saloon('cab', (.75, .42, .015), True), bus=bus, bird=bird, wingL=lambda: wing(-1), wingR=lambda: wing(1), boat=lambda: boats.shikara(at(HOME['boat']), rower=True), tonga=horse_cart, leg=lambda: tonga.leg(at(HOME['leg'])), tram=tram, ferry=lambda: boats.ferry(at(HOME['ferry']))).items(): use(k); f()
+    for k, f in dict(erick=erick, rick=rick, car=lambda: saloon('car', (.62, .62, .6), False), cab=lambda: saloon('cab', (.75, .42, .015), True), bus=bus, bird=bird, wingL=lambda: wing(-1), wingR=lambda: wing(1), boat=lambda: boats.shikara(at(HOME['boat']), rower=True), tonga=horse_cart, leg=lambda: tonga.leg(at(HOME['leg'])), tram=tram, ferry=lambda: boats.ferry(at(HOME['ferry'])), kaali=kaali, local=local).items(): use(k); f()
 def scene(which):
     bpy.ops.wm.read_factory_settings(use_empty=True); m._cache.clear(); group.clear(); people.RIG.clear(); R.seed(7); street.MODE = 'night'; w = bpy.data.worlds.new('w'); sc = bpy.context.scene; sc.world = w; w.use_nodes = True; b = w.node_tree.nodes['Background']; build(which); finish(); sc.view_settings.view_transform = 'AgX'
     if which == 'tunnel': b.inputs[0].default_value = (1, .8, .6, 1); b.inputs[1].default_value = .05; sc.view_settings.exposure = .8
@@ -140,7 +167,7 @@ if __name__ == '__main__':
         if which == 'tunnel': copies()
         parts = {k: group.pop(k) for k in (['tunnel'] if which == 'tunnel' else KINDS)}; o = bake.join(parts, which, False); n = len(o.data.vertices); o.data.attributes.new('dens', 'FLOAT', 'POINT').data.foreach_set('value', np.ones(n, np.float32) * .15); ok = np.ones(len(o.data.polygons), bool)
         if which == 'moving':     # birds are small but come close; what is under a car is never seen
-            pt = np.empty(n, np.int32); o.data.attributes['part'].data.foreach_get('value', pt); o.data.attributes['dens'].data.foreach_set('value', np.where((pt >= 5) & (pt < 8), .4, .15).astype(np.float32)); no = np.empty(len(ok) * 3); o.data.polygons.foreach_get('normal', no); ce = np.empty(len(ok) * 3); o.data.polygons.foreach_get('center', ce); pf = pt[[p.vertices[0] for p in o.data.polygons]]; ok = (pf >= 5) | (no.reshape(-1, 3)[:, 2] > -.9) | (ce.reshape(-1, 3)[:, 2] > 1.5)
+            pt = np.empty(n, np.int32); o.data.attributes['part'].data.foreach_get('value', pt); o.data.attributes['dens'].data.foreach_set('value', np.where((pt >= 5) & (pt < 8), .4, np.where(pt == KINDS.index('local'), .09, .15)).astype(np.float32)); no = np.empty(len(ok) * 3); o.data.polygons.foreach_get('normal', no); ce = np.empty(len(ok) * 3); o.data.polygons.foreach_get('center', ce); pf = pt[[p.vertices[0] for p in o.data.polygons]]; ok = (pf >= 5) | (no.reshape(-1, 3)[:, 2] > -.9) | (ce.reshape(-1, 3)[:, 2] > 1.5)
         bake.unwrap(o, ok); bake.pictures(bake.light_picture(o, 2048), which)
         for i, k in enumerate(parts): bake.shape(k, o, ok, i, (HOME[k], 0, 1 if k in SMALL else 0) if which == 'moving' else (0, 0, 0))
     bake.finish_file(which)

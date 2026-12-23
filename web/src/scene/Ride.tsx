@@ -22,23 +22,32 @@ const LEAN = new Vector3(0.1, 0.02, -0.52)
 const TOP_SPEED = 21, PULL = 7, BRAKE = 6.5
 
 const SKY_VERTEX = 'varying vec3 way; void main() { way = position; vec4 p = projectionMatrix * mat4(mat3(modelViewMatrix)) * vec4(position, 1.0); gl_Position = p.xyww; }'
-const SKY_FRAGMENT = `varying vec3 way; uniform vec3 sky; uniform vec3 horizon; uniform vec3 glow; uniform vec3 sun;
+const SKY_FRAGMENT = `varying vec3 way; uniform vec3 sky; uniform vec3 horizon; uniform vec3 glow; uniform vec3 sun; uniform float rain; uniform float time;
+float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+float noise(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(hash(i), hash(i + vec2(1, 0)), f.x), mix(hash(i + vec2(0, 1)), hash(i + vec2(1, 1)), f.x), f.y); }
 void main() {
   vec3 w = normalize(way);
   vec3 c = mix(horizon, sky, smoothstep(0.0, 0.42, w.y));
   float near = max(0.0, dot(w, normalize(sun)));
   c = mix(c, glow, 0.75 * pow(near, 60.0) + 0.3 * pow(near, 7.0));
-  c = mix(c, glow * 1.25, smoothstep(0.9985, 0.9991, near));
+  c = mix(c, glow * 1.25, (1.0 - rain) * smoothstep(0.9985, 0.9991, near));
+  if (rain > 0.0 && w.y > 0.0) {
+    // Monsoon clouds, flat underneath and running in from the sea
+    vec2 p = w.xz / (w.y + 0.16) * 1.1 + vec2(time * 0.018, 0.0);
+    float d = 0.5 * noise(p) + 0.26 * noise(p * 2.2 + 5.0) + 0.14 * noise(p * 4.7 + 9.0) + 0.1 * noise(p * 9.6);
+    float thick = smoothstep(0.3, 0.72, d);
+    c = mix(c, mix(c * 1.35 + 0.02, c * 0.42, thick), rain * 0.85 * smoothstep(0.0, 0.16, w.y));
+  }
   gl_FragColor = vec4(c, 1.0);
   #include <colorspace_fragment>
 }`
-const AIR = STOPS.map((s) => ({ sky: new Color(s.sky), horizon: new Color(s.horizon), glow: new Color(s.glow), sun: new Vector3(...s.sun), fog: s.fog }))
+const AIR = STOPS.map((s) => ({ sky: new Color(s.sky), horizon: new Color(s.horizon), glow: new Color(s.glow), sun: new Vector3(...s.sun), fog: s.fog, rain: s.city?.rain ? 1 : 0 }))
 
 /** The sky and the fog: they blend from one old city to the next, and change over inside a tunnel. */
-function Air() {
+function Air({ still }: { still: boolean }) {
   const dome = useRef<Mesh>(null)
-  const uniforms = useMemo(() => ({ sky: { value: new Color() }, horizon: { value: new Color() }, glow: { value: new Color() }, sun: { value: new Vector3() } }), [])
-  useFrame(({ scene }) => {
+  const uniforms = useMemo(() => ({ sky: { value: new Color() }, horizon: { value: new Color() }, glow: { value: new Color() }, sun: { value: new Vector3() }, rain: { value: 0 }, time: { value: 0 } }), [])
+  useFrame(({ scene, clock }) => {
     const { a, b, t } = between(way.d + 25)
     const on = between(way.d).a
     const mix = tunnelAfter(on) ? 0 : MathUtils.smoothstep(t, 0.3, 0.85)
@@ -47,13 +56,15 @@ function Air() {
     uniforms.horizon.value.lerpColors(from.horizon, into.horizon, mix)
     uniforms.glow.value.lerpColors(from.glow, into.glow, mix)
     uniforms.sun.value.lerpVectors(from.sun, into.sun, mix)
+    uniforms.rain.value = MathUtils.lerp(from.rain, into.rain, mix)
+    if (!still) uniforms.time.value = clock.elapsedTime
     const fog = scene.fog as Fog
     fog.color.copy(uniforms.horizon.value)
     fog.near = MathUtils.lerp(from.fog[0], into.fog[0], mix)
     fog.far = MathUtils.lerp(from.fog[1], into.fog[1], mix)
   })
   return (
-    <mesh ref={dome} frustumCulled={false} renderOrder={-1}>
+    <mesh ref={dome} name="sky" frustumCulled={false} renderOrder={-1}>
       <sphereGeometry args={[1, 32, 24]} />
       <primitive object={useMemo(() => new ShaderMaterial({ vertexShader: SKY_VERTEX, fragmentShader: SKY_FRAGMENT, side: BackSide, depthWrite: false, toneMapped: false, fog: false, uniforms }), [uniforms])} attach="material" />
     </mesh>
@@ -147,7 +158,7 @@ const lean = STOPS[to].city ? f : 0, x = EYE.x + LEAN.x * lean, y = EYE.y + LEAN
   const fare = () => (to === STOPS.length - 1 && halted === to ? '15L' : String(Math.round(30 + way.d * 1.7)))
   return (
     <>
-      <Air />
+      <Air still={still} />
       <Cab still={still} fare={fare} />
       {!still && <Snowfall />}
       <OldCities still={still} />
