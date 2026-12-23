@@ -10,6 +10,8 @@ interface Props {
   chatter: { name: string; line: string } | null
   /** Something to try, shown while no song is on. */
   hint: string | null
+  /** Pauses the song, as the radio is out of sight. */
+  quiet: boolean
   /** Told when the video comes and goes, so the scene can make room for it. */
   onScreen: (on: boolean) => void
 }
@@ -22,7 +24,7 @@ function Icon({ d, solid = false }: { d: string; solid?: boolean }) {
 
 const clock = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`
 
-export function Radio({ speech, chatter, hint, onScreen }: Props) {
+export function Radio({ speech, chatter, hint, quiet, onScreen }: Props) {
   const { screen, state, song, time, toggle, step } = useRadio()
   const on = state === 'playing' || state === 'loading'
   // A browser may refuse to start sound by itself; the video's own button always works.
@@ -34,6 +36,7 @@ export function Radio({ speech, chatter, hint, onScreen }: Props) {
     return () => window.clearTimeout(timer)
   }, [state])
   useEffect(() => onScreen(on), [on, onScreen])
+  useEffect(() => { if (quiet && state === 'playing') toggle() }, [quiet, state, toggle])
 
   const under = state === 'failed' ? 'Off air. Try again later'
     : state === 'loading' ? (slow ? 'Tap the video to start' : 'Tuning in…')

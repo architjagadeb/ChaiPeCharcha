@@ -240,6 +240,49 @@ export function createAmbience() {
     }
   }
 
+  // The auto from its back seat: a two-stroke's putter, which quickens as it goes, and the wind
+  const cabin = new GainNode(ctx, { gain: 0 })
+  cabin.connect(master)
+  const putter = new OscillatorNode(ctx, { type: 'sawtooth', frequency: 27 })
+  const rattle = new OscillatorNode(ctx, { type: 'square', frequency: 54.6 })
+  const box = new BiquadFilterNode(ctx, { type: 'lowpass', frequency: 420, Q: 2.5 })
+  putter.connect(new GainNode(ctx, { gain: 0.5 })).connect(box)
+  rattle.connect(new GainNode(ctx, { gain: 0.16 })).connect(box)
+  box.connect(cabin)
+  const rush = new GainNode(ctx, { gain: 0 })
+  const air = new AudioBufferSourceNode(ctx, { buffer: noise, loop: true })
+  air.connect(new BiquadFilterNode(ctx, { type: 'bandpass', frequency: 520, Q: 0.5 })).connect(rush).connect(cabin)
+  for (const source of [putter, rattle, air]) source.start()
+  /** Speed from 0, standing, to 1. */
+  function engine(speed: number) {
+    const now = ctx.currentTime
+    putter.frequency.setTargetAtTime(27 + 38 * speed, now, 0.12)
+    rattle.frequency.setTargetAtTime(54.6 + 77 * speed, now, 0.12)
+    box.frequency.setTargetAtTime(420 + 700 * speed, now, 0.15)
+    rush.gain.setTargetAtTime(0.3 * speed, now, 0.2)
+  }
+
+  /** The starter lever: a ratchet and a few dud strokes, or, once it `catches`, the engine itself, revved and then idling. */
+  function starter(catches: boolean) {
+    const now = ctx.currentTime + 0.01
+    for (let i = 0; i < 7; i++) {
+      const click = new AudioBufferSourceNode(ctx, { buffer: noise })
+      const gain = new GainNode(ctx, { gain: 0.22 })
+      gain.gain.setValueAtTime(0.22, now + i * 0.026)
+      gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.026 + 0.02)
+      click.connect(new BiquadFilterNode(ctx, { type: 'bandpass', frequency: 1900 + i * 90, Q: 3 })).connect(gain).connect(new StereoPannerNode(ctx, { pan: 0.5 })).connect(master)
+      click.start(now + i * 0.026, Math.random() * 5, 0.03)
+    }
+    if (!catches) for (const [wait, hz, volume] of [[0.16, 74, 0.3], [0.27, 62, 0.24], [0.42, 48, 0.17]]) note(hz * 1.5, now + wait, 0.1, volume, 0.45, 'sawtooth', hz * 0.7)
+    else {
+      engine(0.85)
+      cabin.gain.setTargetAtTime(0.16, now + 0.1, 0.06)
+      window.setTimeout(() => { if (!riding) engine(0.1) }, 420)
+      window.setTimeout(() => { if (!riding) engine(0.6) }, 1250)
+    }
+  }
+
+  let riding = false
   let scene: SceneId = 'night'
   let on = false
   let music = false
@@ -248,7 +291,7 @@ export function createAmbience() {
 
   // Short sounds are booked just ahead of time
   const timer = window.setInterval(() => {
-    if (!on || ctx.state !== 'running') return
+    if (!on || riding || ctx.state !== 'running') return
     for (const [name, usual] of Object.entries(MIXES[scene].events) as [Event, number][]) {
       const due = next.get(name)
       if (due === undefined) next.set(name, ctx.currentTime + wait(usual))
@@ -260,21 +303,22 @@ export function createAmbience() {
   }, 200)
 
   function settle() {
-    for (const name of Object.keys(beds) as Bed[]) beds[name].gain.setTargetAtTime(MIXES[scene].beds[name] ?? 0, ctx.currentTime, 0.5)
+    for (const name of Object.keys(beds) as Bed[]) beds[name].gain.setTargetAtTime(riding ? 0 : MIXES[scene].beds[name] ?? 0, ctx.currentTime, 0.5)
+    cabin.gain.setTargetAtTime(riding ? 0.2 : 0, ctx.currentTime, 0.3)
     master.gain.setTargetAtTime(on ? (music ? QUIET : LOUD) : 0, ctx.currentTime, 0.35)
   }
   const wake = () => { if (on && !document.hidden) void ctx.resume(); else void ctx.suspend() }
   document.addEventListener('visibilitychange', wake)
 
   return {
-    set(state: { on: boolean; scene: SceneId; music: boolean }) {
+    set(state: { on: boolean; scene: SceneId; music: boolean; riding: boolean }) {
       if (state.scene !== scene) next.clear()
-      ;({ on, scene, music } = state)
+      ;({ on, scene, music, riding } = state)
       settle()
       if (on) wake()
       else window.setTimeout(() => { if (!on) wake() }, 1500) // once it has faded out
     },
-    pass, rally, bark,
+    pass, rally, bark, engine, starter,
     /** For checks: the context and the last node before the speakers. */
     ctx, output: limiter,
     close() {

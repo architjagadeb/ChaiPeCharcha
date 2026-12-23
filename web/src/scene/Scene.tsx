@@ -1,5 +1,5 @@
 import { Canvas, useFrame, useThree } from '@react-three/fiber'
-import { Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { MathUtils, PerspectiveCamera, Vector3 } from 'three'
 import { CHARACTERS } from '../config/characters'
 import { MODELS } from '../config/models'
@@ -13,8 +13,13 @@ import { Newspaper } from './Newspaper'
 import { startLoading, useLate, useLoading } from './loading'
 import { ModelBoundary } from './ModelBoundary'
 import { SteamAmount } from './Steam'
+import { StreetTaps } from './StreetTaps'
 import { useStallMap, useStreetFiles, useTarp } from './streetFiles'
 import { Tapri } from './Tapri'
+import type { RideState } from '../ui/useRide'
+
+// Fetched when someone gets into the auto
+const Ride = lazy(() => import('./Ride'))
 
 /** Pixels to slide the view up on upright phones, so the video under the group does not cover the front two faces. */
 function liftFor(mode: Mode, height: number, videoOn: boolean) {
@@ -142,11 +147,17 @@ interface Props {
   /** How often the dog has been patted, and what to call when it is. */
   pets: number
   onPet: () => void
+  /** The auto was tapped; its driver is waking up; and how the ride in it is going, if there is one. */
+  onAuto: () => void
+  waking: boolean
+  onWake: { going: () => void; gone: () => void }
+  ride: RideState | null
+  onRide: { shown: () => void; arrived: (stop: number) => void; failed: () => void }
   onReady: () => void
   onContextLost: () => void
 }
 
-function World({ scene, onScene, activeId, focusedId, reducedMotion, videoOn, turn, onSelect, onPaper, pets, onPet }: Omit<Props, 'onReady' | 'onContextLost'>) {
+function World({ scene, onScene, activeId, focusedId, reducedMotion, videoOn, turn, onSelect, onPaper, pets, onPet, onAuto, waking, onWake }: Omit<Props, 'onReady' | 'onContextLost' | 'ride' | 'onRide'>) {
   const mode = useThree((s) => modeFor(s.size.width / s.size.height))
   const { look, loader } = useLook(scene, mode, reducedMotion, onScene)
   const [modelFailed, setModelFailed] = useState(false)
@@ -177,7 +188,7 @@ function World({ scene, onScene, activeId, focusedId, reducedMotion, videoOn, tu
         shadow-mapSize={[1024, 1024]} shadow-camera-left={-4} shadow-camera-right={4}
         shadow-camera-top={4} shadow-camera-bottom={-4} shadow-bias={-0.0005} shadow-normalBias={0.02} />
       <directionalLight position={[-4, 3, -1]} color={look.fill[0]} intensity={look.fill[1]} />
-      <Landscape mode={mode} look={look} still={reducedMotion} />
+      <Landscape mode={mode} look={look} still={reducedMotion} waking={waking} onWake={onWake} />
       <Tapri mode={mode} look={look} specs={specs} sellerBusy={activeId === 'modi'} hideKettle={modiModel && !modiLate} reducedMotion={reducedMotion} />
       {CHARACTERS.map((c, i) => (
         <Character key={c.id} data={c} index={i} mode={mode} active={activeId === c.id}
@@ -189,6 +200,7 @@ function World({ scene, onScene, activeId, focusedId, reducedMotion, videoOn, tu
         <Suspense fallback={null}><Dog mode={mode} still={reducedMotion} pets={pets} onPet={onPet} /></Suspense>
       </ModelBoundary>
       <Newspaper mode={mode} onOpen={onPaper} />
+      <StreetTaps onAuto={onAuto} />
       <DebugProbe mode={mode} />
     </SteamAmount>
   )
@@ -209,7 +221,7 @@ function Opening({ onReady }: { onReady: () => void }) {
   return null
 }
 
-export default function Scene({ onReady, onContextLost, ...props }: Props) {
+export default function Scene({ onReady, onContextLost, ride, onRide, ...props }: Props) {
   return (
     <Canvas
       shadows="percentage"
@@ -222,6 +234,13 @@ export default function Scene({ onReady, onContextLost, ...props }: Props) {
     >
       <World {...props} />
       <Opening onReady={onReady} />
+      {ride && ride.view !== 'plain' && (
+        <ModelBoundary name="Auto ride" onError={() => { void import('./Ride').then((m) => m.forget(), () => {}); onRide.failed() }}>
+          <Suspense fallback={null}>
+            <Ride to={ride.to} skips={ride.skips} still={props.reducedMotion} onShown={onRide.shown} onArrived={onRide.arrived} />
+          </Suspense>
+        </ModelBoundary>
+      )}
     </Canvas>
   )
 }

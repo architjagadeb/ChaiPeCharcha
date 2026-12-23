@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { createAmbience } from '../audio/ambience'
 import type { SceneId } from '../config/scenes'
+import { pace } from '../config/ride'
 import { onNoise, rideTime } from '../config/traffic'
 import { useCarSong } from './useCarSong'
 
@@ -9,7 +10,7 @@ const KEY = 'tapri-sound'
 const saved = () => { try { return localStorage.getItem(KEY) === 'on' } catch { return false } }
 
 /** Turns the street's sound on and off. Off until pressed; if it was on last time, it returns at the first tap or key. */
-export function SoundButton({ scene, music }: { scene: SceneId; music: boolean }) {
+export function SoundButton({ scene, music, riding }: { scene: SceneId; music: boolean; riding: boolean }) {
   const [wanted, setWanted] = useState(saved)
   // Browsers allow sound only after the visitor has touched the page
   const [allowed, setAllowed] = useState(false)
@@ -25,24 +26,28 @@ export function SoundButton({ scene, music }: { scene: SceneId; music: boolean }
   }, [allowed])
   useEffect(() => {
     if (on) ambience.current ??= createAmbience()
-    ambience.current?.set({ on, scene, music })
-  }, [on, scene, music])
+    ambience.current?.set({ on, scene, music, riding })
+    if (!on || !riding) return
+    const timer = window.setInterval(() => ambience.current?.engine(pace.now), 120)
+    return () => window.clearInterval(timer)
+  }, [on, scene, music, riding])
   useEffect(() => () => { ambience.current?.close(); ambience.current = null }, [])
 
   // The Alto brings its own music, unless the radio is on
-  const song = useCarSong(on && !music)
+  const song = useCarSong(on && !music && !riding)
   const { play } = song
   useEffect(() => {
-    if (!on) return
+    if (!on || riding) return
     return onNoise((who) => {
       if (who === 'dog') ambience.current?.bark()
+      if (who === 'cough' || who === 'catch') ambience.current?.starter(who === 'catch')
       if (who === 'van') ambience.current?.rally(rideTime('van'))
       if (who !== 'alto') return
       const seconds = rideTime('alto')
       const car = ambience.current?.pass(seconds)
       if (!music) play(seconds, () => car?.beat())
     })
-  }, [on, music, play])
+  }, [on, music, riding, play])
 
   const toggle = () => {
     setAllowed(true)

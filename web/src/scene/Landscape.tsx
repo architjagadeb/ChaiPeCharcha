@@ -13,6 +13,7 @@ import { Rain } from './Rain'
 import { PARTS, streetUrl, useStreetFiles } from './streetFiles'
 import { jointed, StreetPeople } from './StreetPeople'
 import { Traffic } from './Traffic'
+import { PlainAuto, unpark, WakingAuto } from './WakingAuto'
 import { addTube, Leaves, Moths, Scooter, Tube } from './StreetLife'
 
 /*
@@ -52,7 +53,8 @@ function setUp(scene: Object3D) {
   const leaves = scene.getObjectByName('leaves') as Points
   const people = mesh('people')
   leaves.visible = people.visible = false
-  return { materials, tube, tinted, leaves, scooter: mesh('scooter'), people: jointed(people, materials.people) }
+  const parked = unpark(mesh('props'), people.geometry, people)
+  return { materials, tube, tinted, leaves, parked, scooter: mesh('scooter'), people: jointed(people, materials.people) }
 }
 const ready = new WeakMap<Object3D, ReturnType<typeof setUp>>()
 function prepare(scene: Object3D) {
@@ -76,7 +78,9 @@ function recolour(parts: ReturnType<typeof setUp>, colours: ArrayBuffer | undefi
   return bytes?.subarray(from)
 }
 
-function Street({ mode, look, still }: { mode: Mode; look: Look; still: boolean }) {
+interface Waking { waking: boolean; onWake: { going: () => void; gone: () => void } }
+
+function Street({ mode, look, still, ...wake }: { mode: Mode; look: Look; still: boolean } & Waking) {
   const { scene } = useLoader(GLTFLoader, streetUrl('street.glb'), undefined, downloading('street'))
   const { maps, colours } = useStreetFiles(mode, look)
   const parts = prepare(scene)
@@ -89,6 +93,8 @@ function Street({ mode, look, still }: { mode: Mode; look: Look; still: boolean 
     // Frees the graphics memory of a look that is no longer shown
     return () => maps.forEach((map) => map.dispose())
   }, [parts, maps])
+  const [noDriver, setNoDriver] = useState(false)
+  const plain = <PlainAuto parked={parts.parked} {...wake} />
   const [leafTint, setLeafTint] = useState<Uint8Array>()
   useLayoutEffect(() => setLeafTint(recolour(parts, colours)), [parts, colours])
 
@@ -96,6 +102,11 @@ function Street({ mode, look, still }: { mode: Mode; look: Look; still: boolean 
     <>
       <primitive object={scene} />
       <StreetPeople rig={parts.people} still={still} />
+      {noDriver ? plain : (
+        <ModelBoundary name="Auto driver" onError={() => setNoDriver(true)}>
+          <Suspense fallback={plain}><WakingAuto parked={parts.parked} mode={mode} look={look} still={still} {...wake} /></Suspense>
+        </ModelBoundary>
+      )}
       <Leaves points={parts.leaves} tint={leafTint} look={look} still={still} />
       <Tube tube={parts.tube} still={still || !look.lamps} />
       <Scooter model={parts.scooter} still={still} />
@@ -178,7 +189,7 @@ function PlainGround() {
   )
 }
 
-export function Landscape({ mode, look, still }: { mode: Mode; look: Look; still: boolean }) {
+export function Landscape({ mode, look, still, ...wake }: { mode: Mode; look: Look; still: boolean } & Waking) {
   const [failed, setFailed] = useState(false)
   return (
     <group>
@@ -186,7 +197,7 @@ export function Landscape({ mode, look, still }: { mode: Mode; look: Look; still
       {failed ? <PlainGround /> : (
         <ModelBoundary name="Street" part="street" onError={() => setFailed(true)}>
           <Suspense fallback={<PlainGround />}>
-            <Street mode={mode} look={look} still={still} />
+            <Street mode={mode} look={look} still={still} {...wake} />
             <Arrived part="street" />
             {look.lamps && !look.rain && <Moths still={still} />}
             {look.lamps && <Halos haze={look.haze} />}
