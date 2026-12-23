@@ -2,6 +2,7 @@ import { useFrame } from '@react-three/fiber'
 import { useMemo } from 'react'
 import { Bone, Group, MathUtils, MeshBasicMaterial, Quaternion, Skeleton, SkinnedMesh, Vector3, type Mesh } from 'three'
 import type { Vec3 } from '../config/characters'
+import { seller } from '../config/debate'
 
 /*
  * Moves the people of the street: the driver breathes, the seller sorts his vegetables, the shopkeeper and his
@@ -60,6 +61,9 @@ class Arm {
   }
 }
 
+/** How far the seller has turned to you, and how much he is talking. */
+let turned = 0, saying = 0
+
 interface Person { torso: Bone; head: Bone; right: Arm; left: Arm; restY: number }
 
 /** Shop talk goes round in turns: the customer asks, the shopkeeper answers, her friend chips in. */
@@ -74,6 +78,17 @@ const ACTS: Record<string, Act> = {
     p.head.rotation.set(0, 0, -breath * 0.05)
   },
   seller(p, t) {
+    turned += ((seller.debating ? 1 : 0) - turned) * 0.05
+    if (turned > 0.01) {
+      // Leaves his vegetables, looks up at you and argues with both hands
+      saying += ((performance.now() - seller.spokeAt < 4200 ? 1 : 0) - saying) * 0.08
+      const s = saying * turned, k = turned
+      p.torso.rotation.set(0.1 * k + 0.03 * sin(t * 2.1) * s, -0.2 * k + 0.07 * sin(t * 1.3) * s, 0)
+      p.head.rotation.set(-0.14 * k + 0.07 * sin(t * 5.1) * s, -0.38 * k + 0.08 * sin(t * 1.9) * s, 0.07 * sin(t * 2.7) * s)
+      p.right.reach((-0.1 + 0.05 * sin(t * 3.7)) * s, 0.03 * k + (0.24 + 0.08 * sin(t * 5.3)) * s, (0.04 + 0.05 * sin(t * 2.6)) * s)
+      p.left.reach((0.06 + 0.04 * sin(t * 3.1 + 1)) * s, 0.02 * k + (0.14 + 0.07 * sin(t * 4.4 + 2)) * s, 0.03 * s)
+      return
+    }
     // Picks a tomato up, looks it over, puts it back a little to the side, while the other hand tidies
     const c = t % 7
     const lift = during(c, 0.6, 4.2, 1.1)

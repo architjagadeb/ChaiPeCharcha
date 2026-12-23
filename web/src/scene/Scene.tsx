@@ -27,7 +27,13 @@ function liftFor(mode: Mode, height: number, videoOn: boolean) {
   return mode === 'portrait' && videoOn ? Math.max(0, height * 0.66 - videoTop) : 0
 }
 
-function CameraRig({ mode, reducedMotion, videoOn }: { mode: Mode; reducedMotion: boolean; videoOn: boolean }) {
+/** Where the camera looks while the vegetable seller argues, and how much of the usual view is left: beside the slate, or above it on a phone. */
+const SELLER_VIEW: Record<Mode, { target: Vector3; zoom: number }> = {
+  desktop: { target: new Vector3(-4.75, 1.2, -5.2), zoom: 0.5 },
+  portrait: { target: new Vector3(-6.1, -0.35, -5.2), zoom: 0.55 },
+}
+
+function CameraRig({ mode, reducedMotion, videoOn, debating }: { mode: Mode; reducedMotion: boolean; videoOn: boolean; debating: boolean }) {
   const camera = useThree((s) => s.camera) as PerspectiveCamera
   const aspect = useThree((s) => s.size.width / s.size.height)
   const target = useMemo(() => new Vector3(...LAYOUTS[mode].target), [mode])
@@ -39,7 +45,7 @@ function CameraRig({ mode, reducedMotion, videoOn }: { mode: Mode; reducedMotion
     camera.updateProjectionMatrix()
   }, [camera, mode, aspect, target])
 
-  const lift = useRef(0)
+  const lift = useRef(0), near = useRef(0), aim = useMemo(() => new Vector3(), [])
   useFrame(({ pointer, size }, delta) => {
     const want = liftFor(mode, size.height, videoOn)
     if (want || lift.current) {
@@ -47,11 +53,16 @@ function CameraRig({ mode, reducedMotion, videoOn }: { mode: Mode; reducedMotion
       if (lift.current) camera.setViewOffset(size.width, size.height, 0, lift.current, size.width, size.height)
       else camera.clearViewOffset()
     }
-    if (reducedMotion) return
+    // The camera only turns and zooms: the street is painted for this one spot
+    const was = near.current, goal = debating ? 1 : 0
+    near.current = reducedMotion || Math.abs(goal - was) < 0.001 ? goal : MathUtils.damp(was, goal, 3.2, delta)
+    if (near.current !== was) { camera.fov = fovFor(aspect) * MathUtils.lerp(1, SELLER_VIEW[mode].zoom, near.current); camera.updateProjectionMatrix() }
+    aim.lerpVectors(target, SELLER_VIEW[mode].target, near.current)
+    if (reducedMotion) return camera.lookAt(aim)
     const [x, y] = LAYOUTS[mode].camera
     camera.position.x = MathUtils.damp(camera.position.x, x + pointer.x * 0.16, 2.5, delta)
     camera.position.y = MathUtils.damp(camera.position.y, y + pointer.y * 0.08, 2.5, delta)
-    camera.lookAt(target)
+    camera.lookAt(aim)
   })
   return null
 }
@@ -149,6 +160,9 @@ interface Props {
   onPet: () => void
   /** The auto was tapped; its driver is waking up; and how the ride in it is going, if there is one. */
   onAuto: () => void
+  /** The vegetable seller was tapped, and he is arguing. */
+  onSeller: () => void
+  debating: boolean
   waking: boolean
   onWake: { going: () => void; gone: () => void }
   ride: RideState | null
@@ -157,7 +171,7 @@ interface Props {
   onContextLost: () => void
 }
 
-function World({ scene, onScene, activeId, focusedId, reducedMotion, videoOn, turn, onSelect, onPaper, pets, onPet, onAuto, waking, onWake }: Omit<Props, 'onReady' | 'onContextLost' | 'ride' | 'onRide'>) {
+function World({ scene, onScene, activeId, focusedId, reducedMotion, videoOn, turn, onSelect, onPaper, pets, onPet, onAuto, onSeller, debating, waking, onWake }: Omit<Props, 'onReady' | 'onContextLost' | 'ride' | 'onRide'>) {
   const mode = useThree((s) => modeFor(s.size.width / s.size.height))
   const { look, loader } = useLook(scene, mode, reducedMotion, onScene)
   const [modelFailed, setModelFailed] = useState(false)
@@ -179,7 +193,7 @@ function World({ scene, onScene, activeId, focusedId, reducedMotion, videoOn, tu
   }
   return (
     <SteamAmount value={look.steam}>
-      <CameraRig mode={mode} reducedMotion={reducedMotion} videoOn={videoOn} />
+      <CameraRig mode={mode} reducedMotion={reducedMotion} videoOn={videoOn} debating={debating} />
       {loader}
       <color attach="background" args={[look.sky]} />
       <fog attach="fog" args={[look.sky, ...look.fog]} />
@@ -200,7 +214,7 @@ function World({ scene, onScene, activeId, focusedId, reducedMotion, videoOn, tu
         <Suspense fallback={null}><Dog mode={mode} still={reducedMotion} pets={pets} onPet={onPet} /></Suspense>
       </ModelBoundary>
       <Newspaper mode={mode} onOpen={onPaper} />
-      <StreetTaps onAuto={onAuto} />
+      <StreetTaps onAuto={onAuto} onSeller={onSeller} />
       <DebugProbe mode={mode} />
     </SteamAmount>
   )
