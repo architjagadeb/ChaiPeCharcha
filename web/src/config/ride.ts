@@ -25,8 +25,12 @@ export interface City {
   snow?: boolean
   /** Rain, a wet road, a clouded sky, and waves that break on a sea wall on the left. */
   rain?: boolean
-  /** A local train coming the other way: how far right its line is and how high, and a new one every so many seconds. */
-  local?: { track: [x: number, height: number]; every: number }
+  /** The shower is over: puddles, and clouds. */
+  wet?: boolean
+  /** A queue facing our way that does not move, in place of traffic. */
+  jam?: boolean
+  /** A train coming the other way: how far right its line is and how high, and a new one every so many seconds. */
+  train?: { kind: 'local' | 'metro'; track: [x: number, height: number]; every: number }
   kites?: boolean
   /** Smoke over a stove: how far to the right, how high, and how far ahead of the halt. */
   smoke?: [x: number, height: number, ahead: number, size?: number][]
@@ -110,14 +114,19 @@ sky: '#b9a48f', horizon: '#e9bd92', light: '#e6d8bd', ground: '#8f8a62', fog: [4
     city: {
       light: 'night', ramp: [15, 55, 4.7], view: { yaw: 0, pitch: 0.08, fov: 52 }, tint: '#a39c9c', wind: 1.7,
       traffic: [['kaali', 8], ['kaali', 44], ['bus', 84], ['kaali', 122], ['car', 156], ['kaali', 200]],
-      lamps: true, rain: true, local: { track: [12.6, 4.67], every: 28 }, smoke: [[-5.4, 1.15, 9.5, 0.7]], haze: 0.35,
+      lamps: true, rain: true, train: { kind: 'local', track: [12.6, 4.67], every: 28 }, smoke: [[-5.4, 1.15, 9.5, 0.7]], haze: 0.35,
     },
   },
   {
     id: 'bengaluru', name: 'Bengaluru', place: 'Vidhana Soudha',
     story: 'Traffic itna slow hai ki MLA resort pahunche, usse pehle sarkar gir gayi.',
     song: { id: 'TnyWMhSqyjY', from: 72, title: 'Salaam Rocky Bhai' },
-    sky: '#6f8597', horizon: '#c2cfcd', light: '#dde4dc', ground: '#6f8a4c', fog: [30, 160], sun: [0.5, 0.5, -0.7], glow: '#f2f0dc',
+    sky: '#0e0f2c', horizon: '#46295e', light: '#dde4dc', ground: '#6f8a4c', fog: [110, 700], sun: [0.1, -0.3, -1], glow: '#c04a7c',
+    city: {
+      light: 'night', ramp: [15, 55, 4.7], view: { yaw: -0.02, pitch: 0.09, fov: 53 }, tint: '#a9a0b8', wind: 0.7,
+      traffic: [], lamps: true, wet: true, jam: true, train: { kind: 'metro', track: [-8.25, 8.86], every: 24 },
+      smoke: [[6.2, 1.4, 6.2, 0.7], [2.5, 0.3, -9, 0.5]], haze: 0.25,
+    },
   },
   {
     id: 'kanyakumari', name: 'Kanyakumari', place: 'Teen samundar',

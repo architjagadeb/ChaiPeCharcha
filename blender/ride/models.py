@@ -5,7 +5,7 @@ Traffic is modelled heading +y, one kind every 8 metres along x, and lit by a pl
 import os, sys; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from kit import *; import kit, boats, tonga, citybake as bake, auto, numpy as np
 def use(set_): global S; S = set_; kit.use(set_); boats.use(set_); tonga.use(set_)
-KINDS = ['erick', 'rick', 'car', 'cab', 'bus', 'bird', 'wingL', 'wingR', 'boat', 'tonga', 'leg', 'tram', 'ferry', 'kaali', 'local']; SMALL = ('bird', 'wingL', 'wingR'); HOME = {k: i * 8. for i, k in enumerate(KINDS)}; HOME |= dict(wingL=HOME['bird'] + 1, wingR=HOME['bird'] + 2)
+KINDS = ['erick', 'rick', 'car', 'cab', 'bus', 'bird', 'wingL', 'wingR', 'boat', 'tonga', 'leg', 'tram', 'ferry', 'kaali', 'local', 'metro', 'scooty']; SMALL = ('bird', 'wingL', 'wingR'); HOME = {k: i * 8. for i, k in enumerate(KINDS)}; HOME |= dict(wingL=HOME['bird'] + 1, wingR=HOME['bird'] + 2)
 RUB, IRN, CHR = (.02, .02, .022), (.05, .05, .055), (.6, .6, .6)
 
 def wheel(x, y, r, w=.1, M=None):
@@ -92,6 +92,23 @@ def local():
     box(S, K, (0, 7.04, 2.72), (1.6, .14, .34), .02, M=M); box(S, m.glow((1, .5, .08), 3), (0, 7.12, 2.72), (1.3, .01, .2), M=M); [cyl(S, m.glow((1, .94, .8), 9), M @ V((s * .95, 6.95, 1.42)), M @ V((s * .95, 7.0, 1.42)), .13, n=14) for s in (-1, 1)]; grid(S, W_, lambda u, v: (1.54 * (2 * u - 1), -6.8, .5 + 2.6 * v), 2, 2, M)
     box(S, K, (0, 0, .4), (2.3, 12.8, .24), M=M); box(S, K, (0, 7.05, .5), (2.4, .3, .2), .04, M=M); [cyl(S, K, M @ V((s * .68, y, .38)), M @ V((s * .84, y, .38)), .42, n=18) for s in (-1, 1) for y in (-5, -3.4, 3.4, 5)]
     tube(S, K, [(0, 1.2, 3.35), (0, .1, 4.3), (0, .9, 5.35)], .03, 5, M); box(S, K, (0, .9, 5.38), (1.3, .08, .05), M=M)
+def metro():
+    """One coach of the metro, silver and violet, with a driver's face."""
+    M = at(HOME['metro']); W_, P_, K = m.gloss((.5, .51, .53), .25, .8), m.paint((.3, .05, .45), .15, .3), m.gloss(RUB, .5); L = m.glow((.92, .96, 1), 1.5); H_, R_ = 1.45, random.Random(5)
+    for s in (-1, 1):
+        for mat, z0, z1 in ((W_, .5, 1.3), (P_, 1.3, 1.55), (L, 1.55, 2.5), (P_, 2.5, 2.62), (W_, 2.62, 3.0)): box(S, mat, (s * (H_ - (.03 if mat is L else 0)), 0, (z0 + z1) / 2), (.08, 13.6, z1 - z0), M=M)
+        for y in (-4.9, -1.65, 1.65, 4.9): box(S, W_, (s * (H_ + .01), y, 1.72), (.08, 1.5, 2.4), .02, M=M); [box(S, L, (s * (H_ + .055), y + e * .36, 2.0), (.01, .5, .95), M=M) for e in (-1, 1)]; box(S, K, (s * (H_ + .055), y, 1.72), (.012, .03, 2.3), M=M)
+        for k in range(12): y = -6.3 + k * 1.14; box(S, m.cloth(BRIGHT[R_.randrange(8)]), (s * 1.38, y, 1.62), (.05, .36, .3), .05, M=M); ball(S, people.skin((.3, .16, .09)), (s * 1.38, y, 1.93), .12, (.5, 1, 1.1), M, 7)
+    grid(S, W_, lambda u, v: (1.49 * (2 * u - 1), -6.8 + 13.6 * v, 3.0 + .36 * (1 - abs(2 * u - 1) ** 3)), 16, 2, M); [box(S, W_, (0, y, 3.42), (1.5, 2.4, .2), .06, M=M) for y in (-3.4, 3.4)]
+    f = lambda a, z0, z1, e=0.: grid(S, a, lambda u, v: (1.49 * (2 * u - 1), 6.8 + e + (.75 - .5 * v * (z1 - z0) / 2.5 - .5 * (z0 - .5) / 2.5) * (1 - abs(2 * u - 1) ** 2.6), z0 + (z1 - z0) * v), 16, 3, M)
+    f(P_, .5, 1.3); f(W_, 1.3, 1.6); f(K, 1.6, 2.7, .01); f(W_, 2.7, 3.2); box(S, m.glow((1, .5, .08), 3), (0, 7.32, 2.6), (1.1, .02, .16), M=M); [box(S, m.glow((1, .96, .86), 8), (s * .95, 7.32, 1.42), (.4, .05, .1), .02, M=M) for s in (-1, 1)]; box(S, W_, (0, -6.82, 1.8), (2.9, .04, 2.5), M=M); box(S, K, (0, 0, .4), (2.2, 12.8, .24), M=M)
+def scooty():
+    """A delivery rider, a box as big as himself behind him."""
+    M = at(HOME['scooty']); B, K, Bx = m.gloss((.6, .62, .6), .2), m.gloss(RUB, .5), m.paint((.02, .42, .34), .1, .4); [wheel(.001, y, .25, .12, M) for y in (-.62, .62)]
+    box(S, B, (0, -.42, .52), (.34, .72, .34), .1, seg=3, M=M); box(S, K, (0, -.3, .74), (.3, .72, .1), .04, M=M); box(S, B, (0, .12, .3), (.32, .5, .08), .03, M=M); box(S, B, (0, .46, .62), (.4, .1, .62), .05, (.25, 0, 0), M); tube(S, K, [(-.33, .36, 1.0), (0, .44, 1.02), (.33, .36, 1.0)], .02, 6, M); box(S, B, (0, .46, .98), (.26, .2, .18), .06, M=M); box(S, m.glow((1, .93, .75), 4), (0, .57, .98), (.14, .02, .1), M=M); box(S, m.glow((1, .05, .02), 2.2), (0, -.8, .62), (.2, .03, .08), M=M)
+    box(S, Bx, (0, -.62, 1.14), (.5, .46, .52), .03, M=M); box(S, m.gloss((.7, .7, .66), .4), (0, -.856, 1.18), (.3, .01, .16), M=M); people.S = S; Q = M @ Matrix.Rotation(pi, 4, 'Z'); C = m.cloth((.02, .3, .26)); Kn = people.skin((.3, .16, .09))
+    people.blob(C, [('l', [(0, .1, .86), (0, .04, 1.3)], [.15, .15]), ('l', [(-.16, .04, 1.34), (.16, .04, 1.34)], [.065, .065])] + [('l', [(s * .19, .03, 1.33), (s * .27, -.14, 1.12), (s * .3, -.34, 1.04)], [.055, .05, .04]) for s in (-1, 1)], .045, 2, .5, Q); people.blob(m.cloth((.12, .13, .18)), [('l', [(s * .08, .1, .84), (s * .15, -.26, .78), (s * .12, -.2, .36)], [.09, .075, .055]) for s in (-1, 1)], .045, 2, .5, Q)
+    ball(S, m.gloss((.6, .05, .04), .12), (0, .02, 1.6), .15, (.95, 1.08, 1), Q, 12); box(S, m.gloss((.02, .02, .025), .08), (0, -.115, 1.59), (.2, .08, .1), .03, M=Q); cyl(S, Kn, Q @ V((0, .04, 1.38)), Q @ V((0, .03, 1.48)), .05, n=7)
 def horse_cart():
     M = at(HOME['tonga']); tonga.tonga(M, False); seated(M @ at(0, -.92, .72, pi), (.6, .56, .46)); seated(M @ at(-.24, -1.76, .72), (.55, .08, .2), tone=(.33, .18, .1)); seated(M @ at(.24, -1.76, .72), (.1, .3, .28))
 def bird():
@@ -132,7 +149,7 @@ def tunnel():
 def build(which):
     kit.SHEET = ('delhi', 3692)
     if which == 'tunnel': return tunnel()
-    for k, f in dict(erick=erick, rick=rick, car=lambda: saloon('car', (.62, .62, .6), False), cab=lambda: saloon('cab', (.75, .42, .015), True), bus=bus, bird=bird, wingL=lambda: wing(-1), wingR=lambda: wing(1), boat=lambda: boats.shikara(at(HOME['boat']), rower=True), tonga=horse_cart, leg=lambda: tonga.leg(at(HOME['leg'])), tram=tram, ferry=lambda: boats.ferry(at(HOME['ferry'])), kaali=kaali, local=local).items(): use(k); f()
+    for k, f in dict(erick=erick, rick=rick, car=lambda: saloon('car', (.62, .62, .6), False), cab=lambda: saloon('cab', (.75, .42, .015), True), bus=bus, bird=bird, wingL=lambda: wing(-1), wingR=lambda: wing(1), boat=lambda: boats.shikara(at(HOME['boat']), rower=True), tonga=horse_cart, leg=lambda: tonga.leg(at(HOME['leg'])), tram=tram, ferry=lambda: boats.ferry(at(HOME['ferry'])), kaali=kaali, local=local, metro=metro, scooty=scooty).items(): use(k); f()
 def scene(which):
     bpy.ops.wm.read_factory_settings(use_empty=True); m._cache.clear(); group.clear(); people.RIG.clear(); R.seed(7); street.MODE = 'night'; w = bpy.data.worlds.new('w'); sc = bpy.context.scene; sc.world = w; w.use_nodes = True; b = w.node_tree.nodes['Background']; build(which); finish(); sc.view_settings.view_transform = 'AgX'
     if which == 'tunnel': b.inputs[0].default_value = (1, .8, .6, 1); b.inputs[1].default_value = .05; sc.view_settings.exposure = .8
@@ -167,7 +184,7 @@ if __name__ == '__main__':
         if which == 'tunnel': copies()
         parts = {k: group.pop(k) for k in (['tunnel'] if which == 'tunnel' else KINDS)}; o = bake.join(parts, which, False); n = len(o.data.vertices); o.data.attributes.new('dens', 'FLOAT', 'POINT').data.foreach_set('value', np.ones(n, np.float32) * .15); ok = np.ones(len(o.data.polygons), bool)
         if which == 'moving':     # birds are small but come close; what is under a car is never seen
-            pt = np.empty(n, np.int32); o.data.attributes['part'].data.foreach_get('value', pt); o.data.attributes['dens'].data.foreach_set('value', np.where((pt >= 5) & (pt < 8), .4, np.where(pt == KINDS.index('local'), .09, .15)).astype(np.float32)); no = np.empty(len(ok) * 3); o.data.polygons.foreach_get('normal', no); ce = np.empty(len(ok) * 3); o.data.polygons.foreach_get('center', ce); pf = pt[[p.vertices[0] for p in o.data.polygons]]; ok = (pf >= 5) | (no.reshape(-1, 3)[:, 2] > -.9) | (ce.reshape(-1, 3)[:, 2] > 1.5)
+            pt = np.empty(n, np.int32); o.data.attributes['part'].data.foreach_get('value', pt); o.data.attributes['dens'].data.foreach_set('value', np.where((pt >= 5) & (pt < 8), .4, np.where((pt == KINDS.index('local')) | (pt == KINDS.index('metro')), .085, .15)).astype(np.float32)); no = np.empty(len(ok) * 3); o.data.polygons.foreach_get('normal', no); ce = np.empty(len(ok) * 3); o.data.polygons.foreach_get('center', ce); pf = pt[[p.vertices[0] for p in o.data.polygons]]; ok = (pf >= 5) | (no.reshape(-1, 3)[:, 2] > -.9) | (ce.reshape(-1, 3)[:, 2] > 1.5)
         bake.unwrap(o, ok); bake.pictures(bake.light_picture(o, 2048), which)
         for i, k in enumerate(parts): bake.shape(k, o, ok, i, (HOME[k], 0, 1 if k in SMALL else 0) if which == 'moving' else (0, 0, 0))
     bake.finish_file(which)

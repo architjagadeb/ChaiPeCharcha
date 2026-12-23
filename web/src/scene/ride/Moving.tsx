@@ -9,7 +9,7 @@ const { sin, cos, PI } = Math
 
 /** A round soft blot, for shadows and for haze. */
 let blot: CanvasTexture | undefined
-function softBlot() {
+export function softBlot() {
   if (blot) return blot
   const canvas = document.createElement('canvas')
   canvas.width = canvas.height = 128
@@ -23,7 +23,7 @@ function softBlot() {
 }
 
 const LOOP = 236, SPEED = 6.8
-const SIZE = { erick: [1.7, 3.6], rick: [1.9, 3.4], car: [2.1, 4.8], cab: [2.1, 4.8], kaali: [2.1, 4.8], bus: [3.1, 9.8], tonga: [2, 5.6], tram: [2.5, 9.8] }
+export const SIZE = { erick: [1.7, 3.6], rick: [1.9, 3.4], car: [2.1, 4.8], cab: [2.1, 4.8], kaali: [2.1, 4.8], bus: [3.1, 9.8], tonga: [2, 5.6], tram: [2.5, 9.8], scooty: [0.7, 1.9] }
 /** Headlamps, for cities in the dark: how far apart from the middle, how high, how far forward. The tonga has none. */
 const LAMPS: Partial<Record<keyof typeof SIZE, [number, number, number]>> = { erick: [0.42, 0.85, 1.55], rick: [0.5, 0.72, 1.12], car: [0.6, 0.68, 2.15], cab: [0.6, 0.68, 2.15], kaali: [0.6, 0.68, 2.15], bus: [0.95, 1.0, 4.5], tram: [0, 1.08, 4.85] }
 /** What is dark takes the evening's colour; lit lamps and windows keep their own. */
