@@ -6,6 +6,7 @@ import { MODELS } from '../config/models'
 import { USE_AKHILESH_MODEL, USE_GADKARI_MODEL, USE_MAMATA_MODEL, USE_MODI_MODEL, USE_NIRMALA_MODEL, USE_RAHUL_MODEL, USE_RAVI_MODEL } from '../config/flags'
 import { fovFor, LAYOUTS, modeFor, type Mode } from '../config/layout'
 import { Character } from './Character'
+import { FESTIVAL } from '../config/festivals'
 import { LOOKS, type Look, type SceneId } from '../config/scenes'
 import { Landscape } from './Landscape'
 import { Dog } from './Dog'
@@ -20,6 +21,8 @@ import type { RideState } from '../ui/useRide'
 
 // Fetched when someone gets into the auto
 const Ride = lazy(() => import('./Ride'))
+// Fetched on a festival only
+const Festival = lazy(() => import('./Festival'))
 
 /** Pixels to slide the view up on upright phones, so the video under the group does not cover the front two faces. */
 function liftFor(mode: Mode, height: number, videoOn: boolean) {
@@ -214,6 +217,11 @@ function World({ scene, onScene, activeId, focusedId, reducedMotion, videoOn, tu
         <Suspense fallback={null}><Dog mode={mode} still={reducedMotion} pets={pets} onPet={onPet} /></Suspense>
       </ModelBoundary>
       <Newspaper mode={mode} onOpen={onPaper} />
+      {FESTIVAL && (
+        <ModelBoundary name="Festival" onError={() => {}}>
+          <Suspense fallback={null}><Festival mode={mode} look={look} still={reducedMotion} /></Suspense>
+        </ModelBoundary>
+      )}
       <StreetTaps onAuto={onAuto} onSeller={onSeller} />
       <DebugProbe mode={mode} />
     </SteamAmount>

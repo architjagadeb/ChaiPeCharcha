@@ -1,8 +1,10 @@
+import { festivalEdition } from './festivals'
+
 /**
  * The tapri's newspaper: one front page a day, seven in all, then round again.
  * All of it is parody written for this site. No real quotes, and nothing claimed about a real person.
  */
-export type Art = 'chair' | 'washer' | 'bridge' | 'mic' | 'ballot' | 'pump' | 'exam'
+export type Art = 'chair' | 'washer' | 'bridge' | 'mic' | 'ballot' | 'pump' | 'exam' | 'float' | 'steps'
 
 export interface Edition {
   art: Art
@@ -101,8 +103,9 @@ export const EDITIONS: Edition[] = [
   },
 ]
 
-/** Today's front page, by the visitor's own calendar. */
+/** Today's front page, by the visitor's own calendar. A festival has its own. */
 export function todaysEdition(now = new Date()) {
+  if (festivalEdition) return festivalEdition
   const day = Math.floor(Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()) / 86400000)
   return EDITIONS[day % EDITIONS.length]
 }

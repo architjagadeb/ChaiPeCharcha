@@ -2,6 +2,7 @@ import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } fro
 import { Analytics } from '@vercel/analytics/react'
 import { CHARACTERS } from './config/characters'
 import { DOG, LINES, OFFERS, pick, RALLY, VOICES } from './config/tapriTalk'
+import { FESTIVAL } from './config/festivals'
 import { DRIVER } from './config/ride'
 import { announce, onNoise } from './config/traffic'
 import { savedScene, saveScene, type SceneId } from './config/scenes'
@@ -116,7 +117,7 @@ export default function App() {
     })
   }, [])
   const [hasPicked, setHasPicked] = useState(false)
-  const onReady = useCallback(() => setReady(true), [])
+  const onReady = useCallback(() => { setReady(true); if (FESTIVAL) setChatter(FESTIVAL.greeting) }, [])
   const onLost = useCallback(() => setLost(true), [])
 
   useEffect(() => {
@@ -137,9 +138,10 @@ export default function App() {
     const timer = window.setInterval(() => {
       if (document.hidden || document.querySelector('.akhbaar, .radio:hover, .radio:focus-within')) return
       const offer = Math.random() < 0.3
-      const line = pick(offer ? OFFERS : VOICES, lastVoice.current)
+      const own = Math.random() < 0.6 ? FESTIVAL : undefined
+      const line = pick(offer ? own?.offers ?? OFFERS : own?.voices ?? VOICES, lastVoice.current)
       lastVoice.current = line
-      setChatter({ name: offer ? 'Aaj ka offer' : 'Tapri pe charcha', line })
+      setChatter({ name: offer ? own?.offerName ?? 'Aaj ka offer' : 'Tapri pe charcha', line })
     }, 18000)
     return () => window.clearInterval(timer)
   }, [ready, speech, videoOn, chatter, riding, waking, debating])
