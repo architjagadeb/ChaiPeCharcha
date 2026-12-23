@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { createAmbience } from '../audio/ambience'
+import { setPlayer } from '../audio/voices'
 import type { SceneId } from '../config/scenes'
 import { pace } from '../config/ride'
 import { onNoise, rideTime } from '../config/traffic'
@@ -31,6 +32,11 @@ export function SoundButton({ scene, music, riding }: { scene: SceneId; music: b
     const timer = window.setInterval(() => ambience.current?.engine(pace.now), 120)
     return () => window.clearInterval(timer)
   }, [on, scene, music, riding])
+  useEffect(() => {
+    if (!on) return
+    setPlayer((sound, from) => ambience.current!.say(sound, from))
+    return () => setPlayer(null)
+  }, [on])
   useEffect(() => () => { ambience.current?.close(); ambience.current = null }, [])
 
   // The Alto brings its own music, unless the radio is on

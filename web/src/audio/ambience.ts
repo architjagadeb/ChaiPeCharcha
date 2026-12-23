@@ -1,4 +1,5 @@
 import type { SceneId } from '../config/scenes'
+import type { From } from './voices'
 
 /*
  * The sound of the street, made in code so there is nothing to download or license. Steady sounds (rain, wind,
@@ -26,6 +27,8 @@ const MIXES: Record<SceneId, { beds: Partial<Record<Bed, number>>; events: Parti
 const LOUD = 0.7
 /** Under music, so the song stays in front. */
 const QUIET = 0.22
+/** Under a voice, as a share of what it was. */
+const HUSHED = 0.4
 
 export function createAmbience() {
   const ctx = new AudioContext()
@@ -163,6 +166,7 @@ export function createAmbience() {
 
   /** A slow truck passing from right to left, its loudspeaker giving a speech with no words in it: a buzzing voice through moving vowels, a tin horn and an echo. */
   function rally(seconds: number) {
+    speech = new GainNode(ctx, { gain: speaking === 'van' ? 0 : 1 })
     const from = ctx.currentTime + 0.05, mid = seconds / 2, STEPS = 96
     const over = (f: (t: number) => number) => Float32Array.from({ length: STEPS }, (_, i) => f((i / (STEPS - 1)) * seconds - mid))
     const pan = new StereoPannerNode(ctx)
@@ -186,9 +190,10 @@ export function createAmbience() {
     crush.connect(horn).connect(level).connect(pan)
     const echo = new DelayNode(ctx, { delayTime: 0.23 })
     level.connect(echo).connect(new GainNode(ctx, { gain: 0.35 })).connect(pan)
+    speech.connect(crush)
     const voice = new OscillatorNode(ctx, { type: 'sawtooth', frequency: 150 })
     const syllable = new GainNode(ctx, { gain: 0 })
-    syllable.connect(crush)
+    syllable.connect(speech)
     const vowels = [[700, 1150], [420, 1900], [330, 2200], [480, 900], [360, 800]]
     const formants = [0, 1].map((i) => {
       const f = new BiquadFilterNode(ctx, { type: 'bandpass', frequency: vowels[0][i], Q: 6 })
@@ -282,6 +287,56 @@ export function createAmbience() {
     }
   }
 
+  /** The van's wordless speech, which stops while it says something real. */
+  let speech: GainNode | undefined
+  let speaking: From | null = null
+  /** Plays a recorded line. Gives back a way to stop it. */
+  async function say(sound: ArrayBuffer, from: From) {
+    const buffer = await ctx.decodeAudioData(sound)
+    if (!on || ctx.state !== 'running') return () => {}
+    const now = ctx.currentTime + 0.05, length = buffer.duration
+    const source = new AudioBufferSourceNode(ctx, { buffer })
+    const out = new GainNode(ctx, { gain: from === 'van' ? 0.6 : 0.95 })
+    const pan = new StereoPannerNode(ctx)
+    out.connect(pan).connect(limiter)
+    if (from === 'near') source.connect(out)
+    else {
+      // A small speaker has no bass and little treble; a loudspeaker on a van also crackles and echoes off the walls
+      const van = from === 'van'
+      const low = new BiquadFilterNode(ctx, { type: 'highpass', frequency: van ? 480 : 260 })
+      const high = new BiquadFilterNode(ctx, { type: 'lowpass', frequency: van ? 3000 : 4800 })
+      source.connect(low)
+      if (van) {
+        low.connect(new WaveShaperNode(ctx, { curve: Float32Array.from({ length: 513 }, (_, i) => Math.tanh((i / 256 - 1) * 4)) })).connect(high)
+        const echo = new DelayNode(ctx, { delayTime: 0.17 })
+        high.connect(echo).connect(new GainNode(ctx, { gain: 0.3 })).connect(out)
+        pan.pan.setValueAtTime(0.45, now)
+        pan.pan.linearRampToValueAtTime(-0.3, now + length)
+      } else low.connect(high)
+      high.connect(out)
+    }
+    const mine = {}
+    current = mine
+    speaking = from
+    if (from === 'van') speech?.gain.setTargetAtTime(0, ctx.currentTime, 0.04)
+    settle()
+    const over = () => {
+      if (current !== mine) return
+      current = speaking = null
+      speech?.gain.setTargetAtTime(1, ctx.currentTime + 0.4, 0.1)
+      settle()
+    }
+    source.onended = over
+    source.start(now)
+    return () => {
+      if (current !== mine) return
+      out.gain.setTargetAtTime(0, ctx.currentTime, 0.04)
+      source.stop(ctx.currentTime + 0.2)
+      over()
+    }
+  }
+  let current: object | null = null
+
   let riding = false
   let scene: SceneId = 'night'
   let on = false
@@ -305,7 +360,7 @@ export function createAmbience() {
   function settle() {
     for (const name of Object.keys(beds) as Bed[]) beds[name].gain.setTargetAtTime(riding ? 0 : MIXES[scene].beds[name] ?? 0, ctx.currentTime, 0.5)
     cabin.gain.setTargetAtTime(riding ? 0.2 : 0, ctx.currentTime, 0.3)
-    master.gain.setTargetAtTime(on ? (music ? QUIET : LOUD) : 0, ctx.currentTime, 0.35)
+    master.gain.setTargetAtTime(on ? (music ? QUIET : LOUD) * (speaking ? HUSHED : 1) : 0, ctx.currentTime, 0.35)
   }
   const wake = () => { if (on && !document.hidden) void ctx.resume(); else void ctx.suspend() }
   document.addEventListener('visibilitychange', wake)
@@ -318,7 +373,7 @@ export function createAmbience() {
       if (on) wake()
       else window.setTimeout(() => { if (!on) wake() }, 1500) // once it has faded out
     },
-    pass, rally, bark, engine, starter,
+    pass, rally, bark, engine, starter, say,
     /** For checks: the context and the last node before the speakers. */
     ctx, output: limiter,
     close() {

@@ -5,6 +5,7 @@ import { DOG, LINES, OFFERS, pick, RALLY, VOICES } from './config/tapriTalk'
 import { FESTIVAL } from './config/festivals'
 import { DRIVER } from './config/ride'
 import { announce, onNoise } from './config/traffic'
+import { say } from './audio/voices'
 import { savedScene, saveScene, type SceneId } from './config/scenes'
 import { Akhbaar } from './ui/Akhbaar'
 import { Debate } from './ui/Debate'
@@ -145,6 +146,11 @@ export default function App() {
     }, 18000)
     return () => window.clearInterval(timer)
   }, [ready, speech, videoOn, chatter, riding, waking, debating])
+
+  // Said aloud too, if the line has a voice and the street sound is on
+  useEffect(() => {
+    if (chatter && !videoOn) return say(chatter.line, chatter.name === RALLY.name ? 'van' : chatter.name === DRIVER.name ? 'near' : 'radio')
+  }, [chatter, videoOn])
 
   // The rally van's promise, once it has come into view
   const busy = useRef(false)

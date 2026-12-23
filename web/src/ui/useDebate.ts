@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { say } from '../audio/voices'
 import { A_DAY, HELP, needsHelp, seller, TOPICS, TURNS, type Side, type TopicId } from '../config/debate'
 
 export interface Said { by: 'you' | 'him'; text: string }
@@ -26,6 +27,14 @@ export function useDebate() {
   /** Something in this debate has gone to the AI, even if it no longer answers. */
   const [sent, setSent] = useState(false)
   const id = useRef<string>(undefined), round = useRef(0)
+
+  // He says his written lines aloud. A sentence the AI put in front of one stays on the slate.
+  const last = said.at(-1)
+  useEffect(() => {
+    if (!topic || last?.by !== 'him') return
+    const line = Object.values(TOPICS.find((t) => t.id === topic.id)!.his).flatMap((h) => [h.open, ...h.replies]).find((l) => last.text.includes(l))
+    if (line) return say(line, 'near')
+  }, [topic, last])
 
   useEffect(() => {
     seller.debating = true
