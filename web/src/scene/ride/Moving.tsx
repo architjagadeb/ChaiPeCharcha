@@ -1,6 +1,6 @@
 import { useFrame } from '@react-three/fiber'
 import { useEffect, useMemo, useRef } from 'react'
-import { BufferAttribute, BufferGeometry, CanvasTexture, DoubleSide, Euler, Group, InstancedMesh, MathUtils, Matrix4, Mesh, MeshBasicMaterial, Points, PointsMaterial, Quaternion, Vector3 } from 'three'
+import { AdditiveBlending, BufferAttribute, BufferGeometry, CanvasTexture, DoubleSide, Euler, Group, InstancedMesh, MathUtils, Matrix4, Mesh, MeshBasicMaterial, Points, PointsMaterial, Quaternion, Vector3 } from 'three'
 import { EXIT, stopAt, STOPS, type City, type Stop } from '../../config/ride'
 import { useShape, useSharedMap } from './files'
 import { fall, inside, way } from './way'
@@ -23,7 +23,17 @@ function softBlot() {
 }
 
 const LOOP = 236, SPEED = 6.8
-const SIZE = { erick: [1.7, 3.6], rick: [1.9, 3.4], car: [2.1, 4.8], cab: [2.1, 4.8], bus: [3.1, 9.8], tonga: [2, 5.6] }
+const SIZE = { erick: [1.7, 3.6], rick: [1.9, 3.4], car: [2.1, 4.8], cab: [2.1, 4.8], bus: [3.1, 9.8], tonga: [2, 5.6], tram: [2.5, 9.8] }
+/** Headlamps, for cities in the dark: how far apart from the middle, how high, how far forward. The tonga has none. */
+const LAMPS: Partial<Record<keyof typeof SIZE, [number, number, number]>> = { erick: [0.42, 0.85, 1.55], rick: [0.5, 0.72, 1.12], car: [0.6, 0.68, 2.15], cab: [0.6, 0.68, 2.15], bus: [0.95, 1.0, 4.5], tram: [0, 1.08, 4.85] }
+/** What is dark takes the evening's colour; lit lamps and windows keep their own. */
+function keepLamps(material: MeshBasicMaterial) {
+  material.onBeforeCompile = (shader) => {
+    shader.fragmentShader = shader.fragmentShader.replace('#include <map_fragment>', `vec4 lit = texture2D(map, vMapUv);
+  diffuseColor = mix(diffuseColor * lit, lit, smoothstep(0.56, 0.74, max(lit.r, max(lit.g, lit.b))));`)
+  }
+  material.customProgramCacheKey = () => 'lamps'
+}
 /** The hips of the tonga's horse, as in blender/ride/tonga.py, and when each leg steps in a trot: the diagonal pairs together. */
 const HIP = 1.08, LEGS = [[-0.15, 1.75, 0], [0.15, 1.75, PI], [-0.16, 0.62, PI], [0.16, 0.62, 0]]
 
@@ -32,6 +42,7 @@ export function Traffic({ i, city, still }: { i: number; city: City; still: bool
   const map = useSharedMap('moving'), models = useShape('moving')
   const { rides, legs, material } = useMemo(() => {
     const material = new MeshBasicMaterial({ map, side: DoubleSide, toneMapped: false, color: city.tint })
+    if (city.lamps) keepLamps(material)
     const rides = city.traffic.map(([kind]) => {
       const source = models.getObjectByName(kind) as Mesh, mesh = new Mesh(source.geometry, material)
       mesh.position.copy(source.position)
@@ -74,10 +85,29 @@ export function Traffic({ i, city, still }: { i: number; city: City; still: bool
             <mesh rotation-x={-PI / 2} position-y={0.03} scale={[w * 1.25, l * 1.2, 1]}>
               <planeGeometry /><meshBasicMaterial map={softBlot()} color="#000000" transparent opacity={0.6} depthWrite={false} toneMapped={false} />
             </mesh>
+            {city.lamps && <Headlamps at={LAMPS[city.traffic[k][0]]} />}
           </group>
         )
       })}
     </group>
+  )
+}
+
+/** A glow round each lamp, and the light it throws on the road. */
+function Headlamps({ at }: { at?: [number, number, number] }) {
+  if (!at) return null
+  const [x, y, z] = at
+  return (
+    <>
+      {(x ? [-x, x] : [0]).map((side) => (
+        <mesh key={side} position={[side, y, -z - 0.06]} rotation-y={PI} scale={x ? 0.95 : 1.5}>
+          <planeGeometry /><meshBasicMaterial map={softBlot()} color="#ffe2ac" transparent opacity={0.85} blending={AdditiveBlending} depthWrite={false} toneMapped={false} fog={false} />
+        </mesh>
+      ))}
+      <mesh rotation-x={-PI / 2} position={[0, 0.045, -z - 3.4]} scale={[3.2, 7.4, 1]}>
+        <planeGeometry /><meshBasicMaterial map={softBlot()} color="#8a6a3a" transparent opacity={0.6} blending={AdditiveBlending} depthWrite={false} toneMapped={false} fog={false} />
+      </mesh>
+    </>
   )
 }
 
@@ -167,11 +197,11 @@ export function Smoke({ list }: { list: NonNullable<City['smoke']> }) {
   const group = useRef<Group>(null)
   useFrame(({ clock }) => {
     group.current!.children.forEach((g, k) => {
-      const [x, height, ahead] = list[Math.floor(k / PUFFS)]
+      const [x, height, ahead, size = 1] = list[Math.floor(k / PUFFS)]
       const age = (clock.elapsedTime * 0.3 + (k % PUFFS) / PUFFS) % 1, p = k * 2.4
-      g.position.set(x + 0.6 * age * age + 0.12 * sin(clock.elapsedTime * 0.8 + p + age * 4) * age, height + 2.3 * age, -ahead + 0.1 * sin(p))
-      g.scale.setScalar(0.28 + 1.25 * age)
-      ;((g as Mesh).material as MeshBasicMaterial).opacity = 0.9 * Math.min(1, age * 8) * (1 - age) ** 0.85
+      g.position.set(x + 0.6 * age * age + 0.12 * sin(clock.elapsedTime * 0.8 + p + age * 4) * age, height + 2.3 * size * age, -ahead + 0.1 * size * sin(p))
+      g.scale.setScalar(size * (0.28 + 1.25 * age))
+      ;((g as Mesh).material as MeshBasicMaterial).opacity = (size < 1 ? 0.4 : 0.9) * Math.min(1, age * 8) * (1 - age) ** 0.85
     })
   })
   return (
@@ -184,16 +214,25 @@ export function Smoke({ list }: { list: NonNullable<City['smoke']> }) {
 }
 
 const LAKE_LOOP = 170
-/** Shikaras, each paddled along its own line on the water. */
-export function Boats({ water, list, tint, still }: NonNullable<City['boats']> & { tint: string; still: boolean }) {
-  const map = useSharedMap('moving'), source = useShape('moving').getObjectByName('boat') as Mesh
-  const material = useMemo(() => new MeshBasicMaterial({ map, side: DoubleSide, toneMapped: false, color: tint }), [map, tint])
+/** Shikaras, each paddled along its own line on the water, or ferries crossing the river: how far ahead each crosses, and where it begins. */
+export function Boats({ water, list, tint, still, ferry }: NonNullable<City['boats']> & { tint: string; still: boolean }) {
+  const map = useSharedMap('moving'), source = useShape('moving').getObjectByName(ferry ? 'ferry' : 'boat') as Mesh
+  const material = useMemo(() => {
+    const material = new MeshBasicMaterial({ map, side: DoubleSide, toneMapped: false, color: tint })
+    if (ferry) keepLamps(material)
+    return material
+  }, [map, tint, ferry])
   useEffect(() => () => material.dispose(), [material])
   const group = useRef<Group>(null)
   useFrame(({ clock }) => {
     const t = still ? 0 : clock.elapsedTime
     group.current!.children.forEach((g, k) => {
       const [x, start, dir] = list[k]
+      if (ferry) { // from bank to bank, across the view
+        g.position.set(MathUtils.euclideanModulo(start + dir * 2.6 * t + 210, 255) - 210, water + 0.04 * sin(t * 0.9 + k), -x)
+        g.rotation.set(0.006 * sin(t * 0.8 + k), (-dir * PI) / 2, 0.012 * sin(t * 0.7 + k * 2))
+        return
+      }
       // Each stroke of the paddle pushes it on a little
       const gone = 1.15 * t + 0.16 * sin(t * 1.5 + k)
       const ahead = MathUtils.euclideanModulo(start + dir * gone + 70, LAKE_LOOP) - 70
@@ -204,9 +243,9 @@ export function Boats({ water, list, tint, still }: NonNullable<City['boats']> &
   return (
     <group ref={group}>
       {list.map((_, k) => (
-        <group key={k}>
+        <group key={k} scale={ferry ? 1.6 : 1}>
           <mesh geometry={source.geometry} material={material} position={source.position} scale={source.scale} />
-          <mesh rotation-x={-PI / 2} position-y={0.03} scale={[2.6, 11, 1]}>
+          <mesh rotation-x={-PI / 2} position-y={0.03} scale={ferry ? [5.5, 18, 1] : [2.6, 11, 1]}>
             <planeGeometry /><meshBasicMaterial map={softBlot()} color="#0b1c22" transparent opacity={0.6} depthWrite={false} toneMapped={false} />
           </mesh>
         </group>
