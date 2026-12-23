@@ -9,12 +9,13 @@ import { jointed, StreetPeople } from '../StreetPeople'
 import { Birds, Boats, Haze, Kites, Smoke, Traffic } from './Moving'
 import { Jam } from './Jam'
 import { Puddles, Rainfall, Train } from './Monsoon'
+import { Sea } from './Sea'
 import { dropCity, useCityFiles } from './files'
 import { RIDE_ACTS } from './people'
 import { baseOf, way } from './way'
 
 function Street({ i, still }: { i: number; still: boolean }) {
-  const stop = STOPS[i], city = stop.city!
+  const stop = STOPS[i], city = stop.city
   const { scene, maps } = useCityFiles(stop.id)
   const { solid, rig, leaves, materials } = useMemo(() => {
     const materials = maps.map((map) => new MeshBasicMaterial({ map, side: DoubleSide, toneMapped: false }))
@@ -62,6 +63,7 @@ function Street({ i, still }: { i: number; still: boolean }) {
       {city.train && <Train {...city.train} tint={city.tint} still={still} />}
       {(city.rain || city.wet) && <Puddles i={i} still={still || !city.rain} />}
       {city.rain && !still && <Rainfall i={i} />}
+      {city.sea !== undefined && <Sea level={city.sea} stop={stop} still={still} />}
     </group>
   )
 }
