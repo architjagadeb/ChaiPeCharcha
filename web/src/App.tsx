@@ -1,4 +1,5 @@
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react'
+import { Analytics } from '@vercel/analytics/react'
 import { CHARACTERS } from './config/characters'
 import { DOG, LINES, OFFERS, pick, RALLY, VOICES } from './config/tapriTalk'
 import { announce, onNoise } from './config/traffic'
@@ -165,6 +166,7 @@ export default function App() {
           </>
         )}
       </ErrorBoundary>
+      <Analytics />
     </main>
   )
 }
