@@ -30,12 +30,7 @@ function places(): Place[][] {
     return out
   }
   return [
-    [], // Srinagar and
-    [], // Delhi has a street of its own
-    [ // Lucknow
-      ['rumi', 0, 78], ['cow', -4.6, 17, 0.9], ['taxi', 1.9, 27],
-      ...row(['haveli', 'haveli', 'shop_a'], -10.5, -52, 58, 10, true), ...row(['haveli', 'shop_a', 'shop_b'], 11, -52, 58, 10, true), ...row(['tree', 'haveli'], -14, 90, 112, 11, true), ...row(['tree', 'haveli'], 14, 90, 112, 11, true),
-    ],
+    [], [], [], // Srinagar, Delhi and Lucknow have streets of their own
     [ // Kolkata: over the river
       ['howrah', 0, 82], ['taxi', 1.8, 14], ['taxi', 1.8, 44], ['bus', 1.9, 62], ['taxi', 1.8, 92], ['shikara', -22, 66, 1.4, 1.5], ['shikara', 26, 84, -1.2, 1.5],
       ...row(['shop_b', 'shop_a', 'haveli'], -10.5, -52, 20, 9, true), ...row(['shop_b', 'shop_a'], 11, -52, 20, 9, true), ...row(['palm', 'tree'], -17, -20, 26, 7, false), ...row(['palm', 'tree'], 17, -20, 26, 7, false),
@@ -151,7 +146,7 @@ function build(file: Object3D) {
   })
 
   // Ground, coloured along the way, up to the beach
-  const start = -120, steps = 160
+  const start = stopAt(2) + 56, steps = 120
   const at = new Float32Array((steps + 1) * 6), colours = new Float32Array((steps + 1) * 6), index: number[] = []
   const c = new Color(), next = new Color()
   for (let i = 0; i <= steps; i++) {
@@ -180,7 +175,7 @@ function build(file: Object3D) {
   const road = basic({ map: tarmac })
   flat(7, start, SHORE, 0, 0.16, road, 0)
   const pavement = basic({ color: '#a79f92' })
-  for (const s of [-1, 1]) flat(1.6, stopAt(1) - 60, SHORE, s * 4.4, 0.13, pavement, 1)
+  for (const s of [-1, 1]) flat(1.6, start, SHORE, s * 4.4, 0.13, pavement, 1)
   const waves = keep(ripples())
   waves.wrapS = waves.wrapT = RepeatWrapping
   const sea = (color: string) => basic({ color, map: waves })
@@ -209,10 +204,10 @@ export function OldCities({ still }: { still: boolean }) {
     const t = clock.elapsedTime, { land, sets, outside, waves, train, trainRest } = world
     const { a, b, t: k } = between(way.d + 25)
     // Not to be seen from inside a new city, only through the far end of its tunnel
-    holder.current!.visible = way.d > stopAt(1) + 75
+    holder.current!.visible = way.d > stopAt(2) + 75
     if (!holder.current!.visible) return
     // A hand's breadth under the tunnel floors, so that the old road does not show through them
-    land.position.y = baseOf(2) - 0.2
+    land.position.y = baseOf(3) - 0.2
     outside.color.lerpColors(LIGHT[a], LIGHT[b], MathUtils.smoothstep(k, 0.3, 0.85))
     const fog = scene.fog as Fog
     for (const s of sets) s.mesh.visible = s.to > way.d && s.from < way.d + fog.far

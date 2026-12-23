@@ -21,7 +21,7 @@ export function useRide() {
     start: () => setRide({ view: 'loading', to: 0, here: false, skips: 0 }),
     leave: () => setRide(null),
     again: () => change((r) => ({ ...r, to: 0, here: r.view === 'plain', skips: r.skips })),
-    next: () => change((r) => ({ ...r, to: Math.min(STOPS.length - 1, r.to + 1), here: r.view === 'plain' })),
+    next: () => change((r) => (r.here ? { ...r, to: Math.min(STOPS.length - 1, r.to + 1), here: r.view === 'plain' } : r)), // two taps at once do not pass a city by
     skip: () => change((r) => ({ ...r, skips: r.skips + 1 })),
     arrived: (stop: number) => change((r) => (r.to === stop ? { ...r, here: true } : r)),
     shown: () => change((r) => ({ ...r, view: 'shown' })),
