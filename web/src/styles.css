@@ -140,3 +140,54 @@ nav button:focus-visible { opacity: 1; outline: 3px solid #fff; outline-offset: 
 .loader-step { margin-top: 12px; font-size: 14px; color: #ffffffc7; }
 @media (prefers-reduced-motion: reduce) { .loader, .loader-chai, .loader-bar i { transition: none; } .loader-chai path, .loader-steam path { animation: none; } }
 @media (orientation: landscape) and (max-height: 500px) { .loader svg { width: 88px; height: 110px; } .loader-name { margin-top: 10px; } }
+
+/* The auto ride. Painted like the auto: bottle green with yellow lines. */
+main[data-riding="true"] :is(.dock, .tv, .scenes, .status, nav) { visibility: hidden; }
+/* Darkens the street as the auto pulls away */
+.ride-dusk { position: fixed; inset: 0; background: #0d1a12; opacity: 0; pointer-events: none; }
+.ride-dusk[data-on="true"] { opacity: 1; transition: opacity 0.65s ease-in; }
+.ride { position: fixed; inset: 0; width: 100%; height: 100dvh; max-width: none; max-height: none; padding: 0; border: 0; overflow: hidden; background: none; color: #fff8e0; touch-action: none; }
+.ride:focus { outline: none; }
+.ride::backdrop { background: none; }
+.ride::before { content: ""; position: absolute; inset: 0; background: #0d1a12; opacity: 0; transition: opacity 0.7s; pointer-events: none; }
+.ride:is([data-view="loading"], [data-view="plain"])::before { opacity: 1; transition: none; }
+.ride-line { position: absolute; left: 20px; top: calc(16px + env(safe-area-inset-top)); display: flex; padding: 13px 18px; list-style: none; border-radius: 22px; background: #0b2c19e0; }
+.ride-line li { position: relative; width: 44px; height: 18px; }
+.ride-line li::before { content: ""; position: absolute; left: 0; top: 5px; width: 8px; height: 8px; border-radius: 50%; border: 2px solid #ffd23f; box-sizing: border-box; }
+.ride-line li:not(:last-child)::after { content: ""; position: absolute; left: 12px; right: 4px; top: 8px; height: 2px; background: #ffd23f66; }
+.ride-line li[data-past="true"]::before { background: #ffd23f; }
+.ride-line li:last-child { width: 8px; }
+.ride-line li[aria-current] { width: auto; padding: 0 12px 0 16px; }
+.ride-line li[aria-current]:last-child { padding-right: 0; }
+.ride-line li[aria-current]:not(:last-child)::after { display: none; }
+.ride-line span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.ride-line li[aria-current] span { position: static; width: auto; height: auto; clip-path: none; font-size: 14px; font-weight: 600; line-height: 18px; white-space: nowrap; }
+.ride button { min-height: 44px; font-weight: 700; color: #0b2c19; background: #ffd23f; }
+.ride button:hover { background: #ffde70; }
+.ride button:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+.ride button.quiet, .ride .ride-exit { color: #fff8e0; background: #0b2c19e0; box-shadow: inset 0 0 0 1.5px #ffd23f99; }
+.ride button.quiet:hover, .ride .ride-exit:hover { background: #174a2c; }
+.ride .ride-exit { position: absolute; right: 16px; top: calc(16px + env(safe-area-inset-top)); border-radius: 22px; }
+.ride-card { position: absolute; left: 50%; bottom: calc(24px + env(safe-area-inset-bottom)); width: min(500px, calc(100% - 24px)); padding: 18px 20px 12px; transform: translateX(-50%); border-radius: 12px; background: #0b2c19f2; box-shadow: inset 0 0 0 5px #0b2c19, inset 0 0 0 7px #ffd23f, 0 10px 30px #0007; }
+.ride-card[data-open="false"] { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 12px 12px 12px 22px; }
+.ride-card[data-open="false"] footer { display: none; }
+.ride-card h2 { font-size: 24px; line-height: 1.15; color: #ffd23f; }
+.ride-card h2 small { font-size: 14px; font-weight: 500; color: #fff8e0cc; }
+.ride-card p { font-size: 17px; line-height: 1.4; text-wrap: pretty; }
+.ride-card h2 + p { margin-top: 6px; }
+.ride-fare strong { font-size: 26px; font-variant-numeric: tabular-nums; }
+.ride-buttons { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.ride-card[data-open="true"] .ride-buttons { margin-top: 14px; }
+.ride-buttons span { font-size: 14px; }
+.ride-buttons span:empty { display: none; }
+.ride-card footer { margin-top: 10px; font-size: 12px; color: #fff8e0b8; }
+.ride-wait { height: 4px; margin: 16px 0 4px; overflow: hidden; border-radius: 2px; background: #ffd23f40; }
+.ride-wait i { display: block; width: 30%; height: 100%; border-radius: 2px; background: #ffd23f; animation: ride-wait 1.3s ease-in-out infinite alternate; }
+@keyframes ride-wait { to { transform: translateX(233%); } }
+@media (max-width: 560px) { .ride-line { left: 12px; padding: 13px 14px; } .ride-line li { width: 20px; } .ride-line li:not(:last-child)::after { right: 3px; } .ride .ride-exit { right: 12px; } }
+@media (orientation: landscape) and (max-height: 500px) {
+  .ride-line, .ride .ride-exit { top: calc(8px + env(safe-area-inset-top)); }
+  .ride-card { left: auto; right: calc(12px + env(safe-area-inset-right)); bottom: calc(10px + env(safe-area-inset-bottom)); width: 340px; padding: 14px 18px 10px; transform: none; }
+  .ride-card p { font-size: 15px; }
+}
+@media (prefers-reduced-motion: reduce) { .ride::before { transition: none; } .ride-wait i { animation: none; width: 100%; opacity: 0.6; } }

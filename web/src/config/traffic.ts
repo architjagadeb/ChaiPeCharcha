@@ -26,8 +26,8 @@ export function rideAt(seconds: number) {
   return { who, right, t: now - at, key: round * TIMES.length + i }
 }
 
-/** Told when a ride starts or the dog barks, so sound outside the 3D scene can join in. Not told of rides joined midway. */
-export type Noise = Vehicle | 'dog'
+/** Told when a ride starts, the dog barks or the parked auto coughs and starts, so sound outside the 3D scene can join in. Not told of rides joined midway. */
+export type Noise = Vehicle | 'dog' | 'cough' | 'catch'
 const listeners = new Set<(who: Noise) => void>()
 export const announce = (who: Noise) => listeners.forEach((f) => f(who))
 export function onNoise(listener: (who: Noise) => void) {

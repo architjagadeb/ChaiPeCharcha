@@ -1,16 +1,19 @@
-import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react'
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Analytics } from '@vercel/analytics/react'
 import { CHARACTERS } from './config/characters'
 import { DOG, LINES, OFFERS, pick, RALLY, VOICES } from './config/tapriTalk'
+import { DRIVER } from './config/ride'
 import { announce, onNoise } from './config/traffic'
 import { savedScene, saveScene, type SceneId } from './config/scenes'
 import { Akhbaar } from './ui/Akhbaar'
 import { ErrorBoundary, Failure } from './ui/ErrorBoundary'
 import { Loader } from './ui/Loader'
 import { Radio } from './ui/Radio'
+import { RideCard } from './ui/RideCard'
 import { SceneSwitch } from './ui/SceneSwitch'
 import { SoundButton } from './ui/SoundButton'
 import { Status } from './ui/Status'
+import { useRide } from './ui/useRide'
 
 // Three.js is split out so the loading screen paints first.
 const Scene = lazy(() => import('./scene/Scene'))
@@ -64,6 +67,27 @@ export default function App() {
   const [hasRead, setHasRead] = useState(false)
   const openPaper = useCallback(() => { setReading(true); setHasRead(true) }, [])
   const closePaper = useCallback(() => setReading(false), [])
+  const { ride, start, leave, next, skip, again, shown: rideShown, arrived, failed } = useRide()
+  const riding = ride !== null
+  const [hasRidden, setHasRidden] = useState(false)
+  const autoButton = useRef<HTMLButtonElement>(null)
+  // A tap wakes the driver, who gets the auto going. A second tap skips that.
+  const [waking, setWaking] = useState<'waking' | 'going' | null>(null)
+  const setOff = useCallback(() => { setWaking(null); setSpeech(null); setChatter(null); start() }, [start])
+  const byKey = useRef(false)
+  const takeAuto = useCallback(() => {
+    byKey.current = document.activeElement === autoButton.current
+    if (waking) return setOff()
+    void import('./scene/Ride').then((m) => m.fetchAhead(), () => {})
+    setHasRidden(true)
+    setSpeech(null)
+    setChatter({ name: DRIVER.name, line: DRIVER.start })
+    setWaking('waking')
+  }, [waking, setOff])
+  const onWake = useMemo(() => ({ going: () => setWaking('going'), gone: setOff }), [setOff])
+  // Hidden during the ride, so the browser cannot give the focus back to it by itself
+  useEffect(() => { if (riding) return () => { if (byKey.current) autoButton.current?.focus({ preventScroll: true }) } }, [riding])
+  const onRide = useMemo(() => ({ shown: rideShown, arrived, failed }), [rideShown, arrived, failed])
   // The scene asked for, and the one on show: a new one takes a moment to load.
   const [scene, setScene] = useState<SceneId>(savedScene)
   const [shown, setShown] = useState(scene)
@@ -96,7 +120,7 @@ export default function App() {
 
   // Someone at the tapri says something every so often. Not over a song, and not while the radio is being used.
   useEffect(() => {
-    if (!ready || speech || videoOn) return
+    if (!ready || speech || videoOn || riding || waking) return
     if (chatter) {
       const timer = window.setTimeout(() => setChatter(null), replyMs(chatter.line) + 1000)
       return () => window.clearTimeout(timer)
@@ -109,11 +133,11 @@ export default function App() {
       setChatter({ name: offer ? 'Aaj ka offer' : 'Tapri pe charcha', line })
     }, 18000)
     return () => window.clearInterval(timer)
-  }, [ready, speech, videoOn, chatter])
+  }, [ready, speech, videoOn, chatter, riding, waking])
 
   // The rally van's promise, once it has come into view
   const busy = useRef(false)
-  useEffect(() => { busy.current = Boolean(speech) || videoOn || reading }, [speech, videoOn, reading])
+  useEffect(() => { busy.current = Boolean(speech) || videoOn || reading || riding || waking !== null }, [speech, videoOn, reading, riding, waking])
   const lastPromise = useRef<string>(undefined)
   useEffect(() => {
     let timer = 0
@@ -134,12 +158,12 @@ export default function App() {
   const speaker = CHARACTERS.find((c) => c.id === speech?.id)
 
   return (
-    <main data-scene={shown}>
+    <main data-scene={shown} data-riding={riding}>
       <h1 className="sr-only">Chai Pe Charcha, a parody chai tapri</h1>
       <ErrorBoundary>
         <Suspense fallback={null}>
           <Scene scene={scene} onScene={onScene} activeId={speech?.id ?? null} focusedId={focusedId} reducedMotion={reducedMotion}
-            turn={speech?.turn ?? 0} videoOn={videoOn} onSelect={select} onPaper={openPaper} pets={pets} onPet={petDog} onReady={onReady} onContextLost={onLost} />
+            turn={speech?.turn ?? 0} videoOn={videoOn} onSelect={select} onPaper={openPaper} pets={pets} onPet={petDog} onAuto={takeAuto} waking={waking !== null} onWake={onWake} ride={ride} onRide={onRide} onReady={onReady} onContextLost={onLost} />
         </Suspense>
 
         <Loader open={ready} />
@@ -148,7 +172,7 @@ export default function App() {
           <>
             <Status />
             <SceneSwitch scene={scene} loading={scene !== shown} onChange={setScene}>
-              <SoundButton scene={shown} music={videoOn} />
+              <SoundButton scene={shown} music={videoOn} riding={riding} />
             </SceneSwitch>
             <nav aria-label="People at the tapri">
               {CHARACTERS.map((c) => (
@@ -160,9 +184,12 @@ export default function App() {
               ))}
               <button type="button" onClick={petDog}>Pat the dog</button>
               <button type="button" onClick={openPaper}>Read the newspaper</button>
+              <button ref={autoButton} type="button" onClick={takeAuto}>Take an auto ride</button>
             </nav>
-            <Radio speech={speaker && speech ? { name: speaker.name, line: speech.line } : null} chatter={videoOn ? null : chatter} hint={!hasPicked ? 'Tap anyone to talk' : !hasRead ? 'Akhbaar table pe rakha hai' : null} onScreen={setVideoOn} />
+            <Radio speech={speaker && speech ? { name: speaker.name, line: speech.line } : null} chatter={videoOn ? null : chatter} hint={!hasPicked ? 'Tap anyone to talk' : !hasRead ? 'Akhbaar table pe rakha hai' : !hasRidden && window.innerWidth >= window.innerHeight ? 'Auto wale ko jagao, ghoomne chalo' : null} quiet={riding} onScreen={setVideoOn} />
             {reading && <Akhbaar onClose={closePaper} />}
+            <div className="ride-dusk" data-on={waking === 'going'} />
+            {ride && <RideCard ride={ride} onNext={next} onSkip={skip} onAgain={again} onLeave={leave} />}
           </>
         )}
       </ErrorBoundary>
