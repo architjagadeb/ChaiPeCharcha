@@ -17,6 +17,9 @@ export interface City {
   traffic: [kind: 'erick' | 'rick' | 'car' | 'cab' | 'bus', at: number][]
   /** Pigeons sit here until the auto comes, then circle here. */
   birds?: { ground: [x: number, ahead: number]; sky: [x: number, up: number, ahead: number] }
+  /** Shikaras gliding on the water: how far to the right, where along the road they start, and which way they go. */
+  boats?: { water: number; list: [x: number, ahead: number, way: 1 | -1][] }
+  snow?: boolean
   /** Drifting smoke or mist, 0 to 1. */
   haze: number
 }
@@ -46,7 +49,12 @@ export const STOPS: Stop[] = [
     id: 'srinagar', name: 'Srinagar', place: 'Dal Lake',
     story: 'Dal Lake jam gayi, par bayaanbaazi garam hai. Neta photo kheench ke chale gaye, shikara wala wahin hai.',
     song: { id: 'vz2vQBtFbb8', from: 12, title: 'Bumbro Bumbro' },
-    sky: '#5f9bd6', horizon: '#d3e4f0', light: '#eef4ff', ground: '#e3e9ef', fog: [30, 128], sun: [-0.6, 0.5, -0.6], glow: '#fff3d6',
+    sky: '#7ea8d6', horizon: '#dfe4ec', light: '#eef4ff', ground: '#e3e9ef', fog: [90, 640], sun: [-0.62, 0.42, -0.42], glow: '#fff0d4',
+    city: {
+      light: 'day', ramp: [15, 55, 0], view: { yaw: 0.12, pitch: 0.06, fov: 52 }, tint: '#f1f3fb', wind: 0.4, haze: 0.28, snow: true,
+      traffic: [['car', 20], ['rick', 90], ['bus', 165]],
+      boats: { water: -1, list: [[-13.6, 26, 1], [-14.2, -30, -1], [-39, 40, -1]] },
+    },
   },
   {
     id: 'delhi', name: 'Delhi', place: 'India Gate',

@@ -38,8 +38,13 @@ export function Cab({ still, fare }: { still: boolean; fare: () => string }) {
   }, [file, maps])
   useEffect(() => () => { material.dispose(); meter.dispose() }, [material, meter])
 
+  // Every light's picture goes to the graphics card at the start, one a frame, so that none is sent half way down a tunnel
+  const unsent = useRef<typeof maps>([])
+  useEffect(() => { unsent.current = [...maps] }, [maps])
   const r = useRef({ last: '', before: 0, swing: 0, push: 0 })
-  useFrame(({ clock }, rawDelta) => {
+  useFrame(({ clock, gl }, rawDelta) => {
+    const next = unsent.current.shift()
+    if (next) gl.initTexture(next)
     const s = r.current, delta = Math.min(rawDelta, 0.05), t = clock.elapsedTime
     const push = still ? 0 : (way.speed - s.before) / Math.max(delta, 0.001), fast = still ? 0 : way.speed / 21, idle = still ? 0 : 1
     s.before = way.speed

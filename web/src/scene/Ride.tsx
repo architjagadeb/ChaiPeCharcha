@@ -4,6 +4,7 @@ import { BackSide, Color, Fog, MathUtils, PerspectiveCamera, Scene, ShaderMateri
 import { pace, STOPS, stopAt } from '../config/ride'
 import { Cab, litBy } from './ride/Cab'
 import { City } from './ride/City'
+import { Snowfall } from './ride/Moving'
 import { OldCities } from './ride/OldCities'
 import { Slide } from './ride/Slide'
 import { Tunnels } from './ride/Tunnel'
@@ -148,6 +149,7 @@ const lean = STOPS[to].city ? f : 0, x = EYE.x + LEAN.x * lean, y = EYE.y + LEAN
     <>
       <Air />
       <Cab still={still} fare={fare} />
+      {!still && <Snowfall />}
       <OldCities still={still} />
       <Slide>
         <Tunnels />

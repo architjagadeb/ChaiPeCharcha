@@ -236,16 +236,18 @@ def kite_front(x, w, seed):
 def keep_random(seed):
     s = R.getstate(); R.seed(seed); yield; R.setstate(s)
 
-def building(w, floors, wall, trim, shutters, ground, sign, seed, up='wwb', side_sign=None, lit=(0,), awning=None, gh=3.35, depth=5., roof=True):
+def building(w, floors, wall, trim, shutters, ground, sign, seed, up='wwb', side_sign=None, lit=(0,), awning=None, gh=3.35, depth=5., roof=True, crown=True):
     """A narrow old-town house, w wide, standing at the origin and facing -y. `ground` names the shop; `up` says what each upper floor has:
     w shuttered windows, b a long balcony, j a jharokha, g a grille and an air conditioner."""
     r = random.Random(seed); P, T = m.plaster(wall), m.plaster(trim); fh = 3.05; H = gh + floors * fh; pw = .32; iw = w - 2 * pw
     for s in (-1, 1): box(S, P, (s * (w / 2 - pw / 2), .25, gh / 2), (pw, .5, gh)); box(S, T, (s * (w / 2 - pw / 2), -.03, .35), (pw + .05, .1, .7), .01)
-    box(S, P, (0, depth / 2, gh + floors * fh / 2), (w, depth, floors * fh)); box(S, m.concrete(.25), (0, -.25, .06), (w, .9, .14), .01)
+    if floors: box(S, P, (0, depth / 2, gh + floors * fh / 2), (w, depth, floors * fh))
+    box(S, m.concrete(.25), (0, -.25, .06), (w, .9, .14), .01)
     # Inside of the shop
     if ground != 'shut':
         ins = m.plaster((.34, .45, .42)); box(S, ins, (0, 2.0, 1.6), (iw, .05, 3.2)); [box(S, ins, (s * iw / 2, 1.05, 1.6), (.05, 1.95, 3.2)) for s in (-1, 1)]; box(S, m.concrete(.3), (0, 1.05, 3.12), (iw, 1.95, .05)); box(S, tiles((.3, .27, .23), (.2, .17, .15), 4.), (0, 1.05, .12), (iw, 1.95, .05))
-    if ground == 'kirana':
+    if callable(ground): ground(iw, seed)
+    elif ground == 'kirana':
         shelves(0, iw - .1, 1.7, .5, 6, seed); lamp_in(0, iw); box(S, m.wood((.3, .16, .07)), (.3, .3, .5), (iw * .65, .5, .9), .01)
         for k in range(7): cyl(S, m.gloss(BRIGHT[(k + seed) % 8], .15), (-.35 + k * .22, .26, .96), (-.35 + k * .22, .26, 1.2), .085, n=12); cyl(S, m.gloss((.5, .05, .03), .3), (-.35 + k * .22, .26, 1.2), (-.35 + k * .22, .26, 1.24), .075, n=12)
         for k in range(int(iw / .2)):
@@ -293,9 +295,10 @@ def building(w, floors, wall, trim, shutters, ground, sign, seed, up='wwb', side
             for k in range(n): shuttered((k - (n - 1) / 2) * (w / n), z + low + .1, .95, hh, shutters, 0, r.choice([0, 0, .9, 2.2]), L if r.random() < .6 else 0, r.random() < .8 or kind == 'b')
             if kind == 'b': balcony(0, w - .3, z + .2, kind=seed % 2, wash=r.random() < .6, seed=seed + f)
             if kind == 'g': street.ac(S, r.uniform(-.5, .5) * w * .4, -.05, z + .45)
-    z = H; box(S, T, (0, -.1, z + .06), (w + .1, .4, .18), .01)
-    for k in range(int(w / .3)): X = -w / 2 + .15 + k * .3; box(S, T, (X, .0, z + .5), (.09, .1, .7), 0)
-    box(S, T, (0, .0, z + .9), (w, .16, .12), 0)
+    z = H
+    if crown: box(S, T, (0, -.1, z + .06), (w + .1, .4, .18), .01)
+    for k in range(int(w / .3) if crown else 0): X = -w / 2 + .15 + k * .3; box(S, T, (X, .0, z + .5), (.09, .1, .7), 0)
+    if crown: box(S, T, (0, .0, z + .9), (w, .16, .12), 0)
     if roof:
         if r.random() < .6: tank(r.uniform(-.25, .25) * w, 1.2, z)
         X = r.uniform(-.3, .3) * w; tube(S, IRON(), [(X, .5, z), (X, .5, z + 2.1)], .02, 5); [tube(S, IRON(), [(X - .5 + .08 * k, .5, z + 1.7 + .13 * k), (X + .5 - .08 * k, .5, z + 1.7 + .13 * k)], .009, 4) for k in range(4)]

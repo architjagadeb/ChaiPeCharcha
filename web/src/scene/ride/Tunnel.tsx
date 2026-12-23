@@ -29,15 +29,15 @@ export function Tunnels() {
   useFrame(() => {
     let i = Math.floor((way.d + 60 - stopAt(0)) / GAP)
     if (i > 0 && way.d < tunnelTo(i - 1) + 6) i--
-    // A city that failed is passed underground, in the tunnel before it
+    // A city that failed is passed underground, in the tunnel before it. For the first city that is one from nowhere, -1
     if (way.failed.has(i)) i--
     const g = holder.current!
-    g.visible = tunnelAfter(i)
+    g.visible = tunnelAfter(i) || i === -1
     if (!g.visible) return
     const from = tunnelFrom(i), missing = way.failed.has(i + 1)
     pieces.count = missing ? Math.min(LONG, Math.round(((i + 2 < STOPS.length ? tunnelTo(i + 1) : stopAt(i + 1) + 120) - from) / PIECE)) : way.waiting ? Math.min(LONG, 14) : Math.round((tunnelTo(i) - from) / PIECE)
     g.position.set(0, (missing ? way.height : baseOf(i + 1)) - 0.02, -from + (way.waited % PIECE))
-    mouth.current!.visible = !STOPS[i].city
+    mouth.current!.visible = i >= 0 && !STOPS[i].city
   })
   return (
     <group ref={holder}>
