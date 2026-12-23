@@ -14,7 +14,7 @@ export interface City {
   tint: string
   wind: number
   /** Traffic coming the other way: what, and how far round its loop it starts. */
-  traffic: [kind: 'erick' | 'rick' | 'car' | 'cab' | 'bus' | 'tonga' | 'tram', at: number][]
+  traffic: [kind: 'erick' | 'rick' | 'car' | 'cab' | 'kaali' | 'bus' | 'tonga' | 'tram', at: number][]
   /** Pigeons sit here until the auto comes, then circle here. */
   birds?: { ground: [x: number, ahead: number]; sky: [x: number, up: number, ahead: number] }
   /** After dark: headlamps shine, and lit windows are not tinted. */
@@ -23,6 +23,10 @@ export interface City {
    *  Ferries cross from side to side: how far ahead, how far to the right they start, and which way. */
   boats?: { water: number; ferry?: boolean; list: [x: number, ahead: number, way: 1 | -1][] }
   snow?: boolean
+  /** Rain, a wet road, a clouded sky, and waves that break on a sea wall on the left. */
+  rain?: boolean
+  /** A local train coming the other way: how far right its line is and how high, and a new one every so many seconds. */
+  local?: { track: [x: number, height: number]; every: number }
   kites?: boolean
   /** Smoke over a stove: how far to the right, how high, and how far ahead of the halt. */
   smoke?: [x: number, height: number, ahead: number, size?: number][]
@@ -102,7 +106,12 @@ sky: '#b9a48f', horizon: '#e9bd92', light: '#e6d8bd', ground: '#8f8a62', fog: [4
     id: 'mumbai', name: 'Mumbai', place: 'Marine Drive',
     story: 'Local mein seat milna mushkil, party badalna aasaan. Subah ek gut, shaam ko doosra, platform wahi.',
     song: { id: 'v394f7XxOzQ', from: 0, title: 'Vaat Majhi Baghtoy Rickshawala' },
-    sky: '#6c86b8', horizon: '#f3c3a2', light: '#ffe3cc', ground: '#a3937e', fog: [35, 165], sun: [-0.75, 0.2, -0.65], glow: '#ffc58c',
+    sky: '#3d4a60', horizon: '#9c8f94', light: '#ffe3cc', ground: '#a3937e', fog: [70, 620], sun: [-0.75, 0.03, -0.9], glow: '#f0a06a',
+    city: {
+      light: 'night', ramp: [15, 55, 4.7], view: { yaw: 0, pitch: 0.08, fov: 52 }, tint: '#a39c9c', wind: 1.7,
+      traffic: [['kaali', 8], ['kaali', 44], ['bus', 84], ['kaali', 122], ['car', 156], ['kaali', 200]],
+      lamps: true, rain: true, local: { track: [12.6, 4.67], every: 28 }, smoke: [[-5.4, 1.15, 9.5, 0.7]], haze: 0.35,
+    },
   },
   {
     id: 'bengaluru', name: 'Bengaluru', place: 'Vidhana Soudha',
