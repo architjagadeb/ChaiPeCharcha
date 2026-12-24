@@ -99,13 +99,11 @@ Pick one of six topics and a side, and he takes the other. You get five argument
 
 His jokes are all written by hand. An AI model writes one short sentence that answers your point and picks the joke that follows best. If the AI is unavailable, he uses the written lines alone and the debate still works.
 
-### टपरी समाचार, and Republic Day
+### टपरी समाचार: the newspaper
 
-There are seven front pages, one a day, then round again. From 24 to 27 January the tapri dresses up for Republic Day with pennants, marigolds, a rangoli and its own front pages, offers and gossip. Add [`?festival=republic`](https://thechaipecharcha.vercel.app/?festival=republic) to the address to see it any time.
+There are seven front pages, one a day, then round again.
 
-| The newspaper | Republic Day |
-|---|---|
-| <img src="docs/readme/newspaper.jpg" alt="The front page of Tapri Samachar: a chair has resigned"> | <img src="docs/readme/republic-day.jpg" alt="The tapri with saffron, white and green pennants, balloons and a rangoli"> |
+<img src="docs/readme/newspaper.jpg" alt="The front page of Tapri Samachar: a chair has resigned" width="720">
 
 ### Made for phones too
 
@@ -240,7 +238,6 @@ Most of the writing is in `web/src/config`, away from the 3D code.
 | Debate topics and the seller's lines | `debateTopics.js` |
 | Ride stops, stories and songs | `ride.ts` |
 | Radio playlist | `radio.ts` |
-| Festivals | `festivals.ts` |
 | Lighting and weather for each time of day | `scenes.ts` |
 | When vehicles pass | `traffic.ts` |
 
@@ -314,7 +311,7 @@ The first version went up on 19 December 2026, with boxes and spheres for people
 | 19 Dec | Greybox tapri, the radio display, the first Modi model and his pour |
 | 22 Dec | The full seated cast, the realistic street, rain and winter scenes, street sound, the radio playlist, tapri talk and the Alto |
 | 23 Dec | Newspaper, dog, rally van, loading screen, launch on Vercel, and the auto ride with all seven cities |
-| 24 Dec | Debate with the vegetable seller, Republic Day, voices, and the auto ride on phones |
+| 24 Dec | Debate with the vegetable seller, voices, and the auto ride on phones |
 
 The early layout plan is in [`docs/phase1-scene-composition.md`](docs/phase1-scene-composition.md).
 
