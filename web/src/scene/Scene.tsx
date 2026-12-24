@@ -30,13 +30,16 @@ function liftFor(mode: Mode, height: number, videoOn: boolean) {
   return mode === 'portrait' && videoOn ? Math.max(0, height * 0.66 - videoTop) : 0
 }
 
+interface View { target: Vector3; zoom: number }
 /** Where the camera looks while the vegetable seller argues, and how much of the usual view is left: beside the slate, or above it on a phone. */
-const SELLER_VIEW: Record<Mode, { target: Vector3; zoom: number }> = {
+const SELLER_VIEW: Record<Mode, View> = {
   desktop: { target: new Vector3(-4.75, 1.2, -5.2), zoom: 0.5 },
   portrait: { target: new Vector3(-6.1, -0.35, -5.2), zoom: 0.55 },
 }
+/** The same while the auto's driver wakes up. Only an upright phone has to turn to see him. */
+const AUTO_VIEW: Partial<Record<Mode, View>> = { portrait: { target: new Vector3(4.6, 0.6, -3.55), zoom: 0.68 } }
 
-function CameraRig({ mode, reducedMotion, videoOn, debating }: { mode: Mode; reducedMotion: boolean; videoOn: boolean; debating: boolean }) {
+function CameraRig({ mode, reducedMotion, videoOn, view }: { mode: Mode; reducedMotion: boolean; videoOn: boolean; /** What to turn to, if anything. */ view: View | undefined }) {
   const camera = useThree((s) => s.camera) as PerspectiveCamera
   const aspect = useThree((s) => s.size.width / s.size.height)
   const target = useMemo(() => new Vector3(...LAYOUTS[mode].target), [mode])
@@ -48,7 +51,7 @@ function CameraRig({ mode, reducedMotion, videoOn, debating }: { mode: Mode; red
     camera.updateProjectionMatrix()
   }, [camera, mode, aspect, target])
 
-  const lift = useRef(0), near = useRef(0), aim = useMemo(() => new Vector3(), [])
+  const lift = useRef(0), near = useRef(0), last = useRef(SELLER_VIEW[mode]), aim = useMemo(() => new Vector3(), [])
   useFrame(({ pointer, size }, delta) => {
     const want = liftFor(mode, size.height, videoOn)
     if (want || lift.current) {
@@ -57,10 +60,11 @@ function CameraRig({ mode, reducedMotion, videoOn, debating }: { mode: Mode; red
       else camera.clearViewOffset()
     }
     // The camera only turns and zooms: the street is painted for this one spot
-    const was = near.current, goal = debating ? 1 : 0
+    const was = near.current, goal = view ? 1 : 0
+    if (view) last.current = view // kept for the way back
     near.current = reducedMotion || Math.abs(goal - was) < 0.001 ? goal : MathUtils.damp(was, goal, 3.2, delta)
-    if (near.current !== was) { camera.fov = fovFor(aspect) * MathUtils.lerp(1, SELLER_VIEW[mode].zoom, near.current); camera.updateProjectionMatrix() }
-    aim.lerpVectors(target, SELLER_VIEW[mode].target, near.current)
+    if (near.current !== was) { camera.fov = fovFor(aspect) * MathUtils.lerp(1, last.current.zoom, near.current); camera.updateProjectionMatrix() }
+    aim.lerpVectors(target, last.current.target, near.current)
     if (reducedMotion) return camera.lookAt(aim)
     const [x, y] = LAYOUTS[mode].camera
     camera.position.x = MathUtils.damp(camera.position.x, x + pointer.x * 0.16, 2.5, delta)
@@ -196,7 +200,7 @@ function World({ scene, onScene, activeId, focusedId, reducedMotion, videoOn, tu
   }
   return (
     <SteamAmount value={look.steam}>
-      <CameraRig mode={mode} reducedMotion={reducedMotion} videoOn={videoOn} debating={debating} />
+      <CameraRig mode={mode} reducedMotion={reducedMotion} videoOn={videoOn} view={debating ? SELLER_VIEW[mode] : waking ? AUTO_VIEW[mode] : undefined} />
       {loader}
       <color attach="background" args={[look.sky]} />
       <fog attach="fog" args={[look.sky, ...look.fog]} />
