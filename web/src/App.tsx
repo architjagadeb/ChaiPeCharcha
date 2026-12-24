@@ -58,6 +58,9 @@ export default function App() {
   const [chatter, setChatter] = useState<{ name: string; line: string } | null>(null)
   const [focusedId, setFocusedId] = useState<string | null>(null)
   const [videoOn, setVideoOn] = useState(false)
+  // A song is on. On phones its video is not shown.
+  const [radioOn, setRadioOn] = useState(false)
+  const onSong = useCallback((on: boolean, seen: boolean) => { setRadioOn(on); setVideoOn(seen) }, [])
   const [songOn, setSongOn] = useState(false)
   // The dog answers on the radio, unless a song or a person has it
   const [pets, setPets] = useState(0)
@@ -84,10 +87,11 @@ export default function App() {
   // A tap wakes the driver, who gets the auto going. A second tap skips that.
   const [waking, setWaking] = useState<'waking' | 'going' | null>(null)
   const setOff = useCallback(() => { setWaking(null); setSpeech(null); setChatter(null); start() }, [start])
-  const byKey = useRef(false)
+  const cameFrom = useRef<HTMLButtonElement>(null)
+  const autoSign = useRef<HTMLButtonElement>(null)
   const takeAuto = useCallback(() => {
-    byKey.current = document.activeElement === autoButton.current
     if (waking) return setOff()
+    cameFrom.current = [autoButton.current, autoSign.current].find((b) => b && b === document.activeElement) ?? null
     void import('./scene/Ride').then((m) => m.fetchAhead(), () => {})
     if (wantsSongs()) void loadApi().catch(() => {})
     setHasRidden(true)
@@ -97,7 +101,7 @@ export default function App() {
   }, [waking, setOff])
   const onWake = useMemo(() => ({ going: () => setWaking('going'), gone: setOff }), [setOff])
   // Hidden during the ride, so the browser cannot give the focus back to it by itself
-  useEffect(() => { if (riding) return () => { if (byKey.current) autoButton.current?.focus({ preventScroll: true }) } }, [riding])
+  useEffect(() => { if (riding) return () => { cameFrom.current?.focus({ preventScroll: true }) } }, [riding])
   const onRide = useMemo(() => ({ shown: rideShown, arrived, failed }), [rideShown, arrived, failed])
   // The scene asked for, and the one on show: a new one takes a moment to load.
   const [scene, setScene] = useState<SceneId>(savedScene)
@@ -131,7 +135,7 @@ export default function App() {
 
   // Someone at the tapri says something every so often. Not over a song, and not while the radio is being used.
   useEffect(() => {
-    if (!ready || speech || videoOn || riding || waking || debating) return
+    if (!ready || speech || radioOn || riding || waking || debating) return
     if (chatter) {
       const timer = window.setTimeout(() => setChatter(null), replyMs(chatter.line) + 1000)
       return () => window.clearTimeout(timer)
@@ -145,16 +149,16 @@ export default function App() {
       setChatter({ name: offer ? own?.offerName ?? 'Aaj ka offer' : 'Tapri pe charcha', line })
     }, 18000)
     return () => window.clearInterval(timer)
-  }, [ready, speech, videoOn, chatter, riding, waking, debating])
+  }, [ready, speech, radioOn, chatter, riding, waking, debating])
 
   // Said aloud too, if the line has a voice and the street sound is on
   useEffect(() => {
-    if (chatter && !videoOn) return say(chatter.line, chatter.name === RALLY.name ? 'van' : chatter.name === DRIVER.name ? 'near' : 'radio')
-  }, [chatter, videoOn])
+    if (chatter && !radioOn) return say(chatter.line, chatter.name === RALLY.name ? 'van' : chatter.name === DRIVER.name ? 'near' : 'radio')
+  }, [chatter, radioOn])
 
   // The rally van's promise, once it has come into view
   const busy = useRef(false)
-  useEffect(() => { busy.current = Boolean(speech) || videoOn || reading || riding || debating || waking !== null }, [speech, videoOn, reading, riding, debating, waking])
+  useEffect(() => { busy.current = Boolean(speech) || radioOn || reading || riding || debating || waking !== null }, [speech, radioOn, reading, riding, debating, waking])
   const lastPromise = useRef<string>(undefined)
   useEffect(() => {
     let timer = 0
@@ -175,7 +179,7 @@ export default function App() {
   const speaker = CHARACTERS.find((c) => c.id === speech?.id)
 
   return (
-    <main data-scene={shown} data-riding={riding} data-debating={debating}>
+    <main data-scene={shown} data-riding={riding} data-debating={debating} data-waking={waking !== null}>
       <h1 className="sr-only">Chai Pe Charcha, a parody chai tapri</h1>
       <ErrorBoundary>
         <Suspense fallback={null}>
@@ -189,7 +193,7 @@ export default function App() {
           <>
             <Status />
             <SceneSwitch scene={scene} loading={scene !== shown} onChange={setScene}>
-              <SoundButton scene={shown} music={videoOn || songOn} riding={riding} />
+              <SoundButton scene={shown} music={radioOn || songOn} riding={riding} />
             </SceneSwitch>
             <nav aria-label="People at the tapri">
               {CHARACTERS.map((c) => (
@@ -204,11 +208,15 @@ export default function App() {
               <button type="button" onClick={openDebate}>Debate with the vegetable seller</button>
               <button ref={autoButton} type="button" onClick={takeAuto}>Take an auto ride</button>
             </nav>
-            <Radio speech={speaker && speech ? { name: speaker.name, line: speech.line } : null} chatter={videoOn ? null : chatter} hint={!hasPicked ? 'Tap anyone to talk' : !hasRead ? 'Akhbaar table pe rakha hai' : !hasDebated ? 'Sabziwale se bahas karke dekho' : !hasRidden && window.innerWidth >= window.innerHeight ? 'Auto wale ko jagao, ghoomne chalo' : null} quiet={riding} onScreen={setVideoOn} />
+            <Radio speech={speaker && speech ? { name: speaker.name, line: speech.line } : null} chatter={radioOn ? null : chatter} hint={!hasPicked ? 'Tap anyone to talk' : !hasRead ? 'Akhbaar table pe rakha hai' : !hasDebated ? 'Sabziwale se bahas karke dekho' : !hasRidden ? 'Auto wale ko jagao, ghoomne chalo' : null} quiet={riding} onSong={onSong} />
             {reading && <Akhbaar onClose={closePaper} />}
             {/* On an upright phone the seller is out of the picture, to the left */}
             <button type="button" className="seller-sign" aria-label="Debate with the vegetable seller" onClick={openDebate}>
               <svg viewBox="0 0 12 12" aria-hidden="true"><path d="M8 2L3.5 6 8 10" /></svg><span lang="hi">बहस</span>
+            </button>
+            {/* And the auto is out of it to the right */}
+            <button ref={autoSign} type="button" className="auto-sign" aria-label="Take an auto ride" onClick={takeAuto}>
+              <span lang="hi">ऑटो</span><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M4 2l4.5 4L4 10" /></svg>
             </button>
             {debating && <Debate onClose={closeDebate} />}
             <div className="ride-dusk" data-on={waking === 'going'} />

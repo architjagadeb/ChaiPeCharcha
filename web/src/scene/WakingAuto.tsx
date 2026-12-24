@@ -266,8 +266,8 @@ export function WakingAuto({ parked, mode, look, still, waking, onWake }: Props)
   const moving = useRef<Group>(null)
   const cloud = useRef<Object3D>(null)
   const time = useRef(0)
-  // Upright phones do not have the auto in the picture, so there is nothing to watch
-  const unseen = still || mode === 'portrait'
+  // An upright phone has to turn to the auto first, so he sleeps on until it is in the picture
+  const lead = mode === 'portrait' ? 0.9 : 0
 
   useEffect(() => {
     man.material.color.setRGB(...SHADE[look.id])
@@ -279,8 +279,8 @@ export function WakingAuto({ parked, mode, look, still, waking, onWake }: Props)
   useEffect(() => {
     man.lever.rotation.z = DOWN * deg
     if (!waking) return
-    if (unseen) return onWake.gone()
-    time.current = 0
+    if (still) return onWake.gone()
+    time.current = -lead
     parked.asleep(false)
     man.root.visible = man.pillow.visible = true
     return () => {
@@ -291,11 +291,11 @@ export function WakingAuto({ parked, mode, look, still, waking, onWake }: Props)
       moving.current?.rotation.set(0, 0, 0)
       if (cloud.current) cloud.current.visible = false
     }
-  }, [waking, unseen, man, parked, onWake])
+  }, [waking, still, lead, man, parked, onWake])
 
   useFrame(({ size, viewport, camera }, delta) => {
     const g = moving.current
-    if (!waking || unseen || !g || !cloud.current) return
+    if (!waking || still || !g || !cloud.current) return
     const before = time.current
     const t = (time.current = debug.at ?? before + Math.min(delta, 0.05))
     const passed = (moment: number) => before < moment && t >= moment

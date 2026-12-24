@@ -5,6 +5,7 @@ import { setPlayer } from '../audio/voices'
 import type { SceneId } from '../config/scenes'
 import { pace } from '../config/ride'
 import { onNoise, rideTime } from '../config/traffic'
+import { tv } from './tv'
 import { useCarSong } from './useCarSong'
 
 const KEY = 'tapri-sound'
@@ -62,7 +63,7 @@ export function SoundButton({ scene, music, riding }: { scene: SceneId; music: b
   }
   return (
     <>
-    {createPortal(<div className="tv" data-on={song.showing} inert={!song.showing}><div ref={song.screen} /></div>, document.body)}
+    {createPortal(<div className="tv" data-on={tv(song.showing)} inert={tv(song.showing) !== 'true'}><div ref={song.screen} /></div>, document.body)}
     <button type="button" className="sound" aria-label="Street sound" title="Street sound" aria-pressed={wanted} onClick={toggle}>
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d={`M4 9.5v5h3.5L12 18.5V5.5L7.5 9.5z${wanted ? 'M15.5 9a4 4 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11' : 'M16 9.5l5 5M21 9.5l-5 5'}`} /></svg>
     </button>

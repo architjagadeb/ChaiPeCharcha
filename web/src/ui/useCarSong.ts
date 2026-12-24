@@ -9,8 +9,8 @@ const PATIENCE = 3600
 const HEARD = 6.6
 
 /**
- * A few seconds of the car's song, from YouTube's own player. The video is on screen whenever it plays, as YouTube
- * asks. Nothing is loaded until `on`, and it falls silent at once when `on` ends.
+ * A few seconds of the car's song, from YouTube's own player. The video is on screen whenever it plays, except
+ * on phones: see tv.ts. Nothing is loaded until `on`, and it falls silent at once when `on` ends.
  */
 export function useCarSong(on: boolean) {
   const screen = useRef<HTMLDivElement>(null)

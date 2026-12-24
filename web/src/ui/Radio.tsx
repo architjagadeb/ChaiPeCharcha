@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { STATION } from '../config/radio'
+import { patience, tv } from './tv'
 import { useRadio } from './useRadio'
 
 export const MAX_LINE = 70
@@ -12,8 +13,8 @@ interface Props {
   hint: string | null
   /** Pauses the song, as the radio is out of sight. */
   quiet: boolean
-  /** Told when the video comes and goes, so the scene can make room for it. */
-  onScreen: (on: boolean) => void
+  /** Told when a song starts and stops, and whether its video shows, so the scene can make room for it. */
+  onSong: (on: boolean, seen: boolean) => void
 }
 
 const fit = (line: string) => (line.length > MAX_LINE ? `${line.slice(0, MAX_LINE - 1).trimEnd()}…` : line)
@@ -24,7 +25,7 @@ function Icon({ d, solid = false }: { d: string; solid?: boolean }) {
 
 const clock = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`
 
-export function Radio({ speech, chatter, hint, quiet, onScreen }: Props) {
+export function Radio({ speech, chatter, hint, quiet, onSong }: Props) {
   const { screen, state, song, time, toggle, step } = useRadio()
   const on = state === 'playing' || state === 'loading'
   // A browser may refuse to start sound by itself; the video's own button always works.
@@ -32,10 +33,11 @@ export function Radio({ speech, chatter, hint, quiet, onScreen }: Props) {
   useEffect(() => {
     setSlow(false)
     if (state !== 'loading') return
-    const timer = window.setTimeout(() => setSlow(true), 6000)
+    const timer = window.setTimeout(() => setSlow(true), patience(6000))
     return () => window.clearTimeout(timer)
   }, [state])
-  useEffect(() => onScreen(on), [on, onScreen])
+  const video = tv(on, slow)
+  useEffect(() => onSong(on, video === 'true'), [on, video, onSong])
   useEffect(() => { if (quiet && state === 'playing') toggle() }, [quiet, state, toggle])
 
   const under = state === 'failed' ? 'Off air. Try again later'
@@ -45,8 +47,7 @@ export function Radio({ speech, chatter, hint, quiet, onScreen }: Props) {
 
   return (
     <>
-    {/* YouTube asks for its video to stay in view while it plays */}
-    <div className="tv" data-on={on} inert={!on}><div ref={screen} /></div>
+    <div className="tv" data-on={video} inert={video !== 'true'}><div ref={screen} /></div>
     <div className="dock">
       <section className="radio" aria-label="Tapri radio" data-mode={speech || chatter ? 'talk' : 'music'} data-playing={state === 'playing'}>
         {!speech && !chatter && (

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { STOPS } from '../config/ride'
+import { patience } from './tv'
 import { loadApi, type Player } from './useRadio'
 
 const KEY = 'tapri-ride-song'
@@ -18,7 +19,7 @@ export type SongState = 'off' | 'loading' | 'playing' | 'stuck'
 
 /**
  * The song of the city the auto is heading for, from YouTube's own player. One player serves the whole ride. The video
- * is on screen whenever it plays, as YouTube asks. A song that cannot play is left out and the ride goes on.
+ * is on screen whenever it plays, except on phones: see tv.ts. A song that cannot play is left out and the ride goes on.
  */
 export function useRideSong(stop: number, onSound: (on: boolean) => void) {
   const screen = useRef<HTMLDivElement>(null)
@@ -90,7 +91,7 @@ export function useRideSong(stop: number, onSound: (on: boolean) => void) {
 
   useEffect(() => {
     if (state !== 'loading') return
-    const timer = window.setTimeout(() => setState('stuck'), PATIENCE)
+    const timer = window.setTimeout(() => setState('stuck'), patience(PATIENCE))
     return () => window.clearTimeout(timer)
   }, [state])
 
