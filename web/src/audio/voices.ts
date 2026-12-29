@@ -3,7 +3,7 @@ import { voiceId } from './voiceId.js'
 
 /*
  * The recorded voices of the tapri's invented people. Whoever shows a line asks for it to be said; it is heard only
- * while the street sound is on. The politicians have no recordings, so their lines stay silent.
+ * while the street sound is on. Of the politicians, only those in CLIPS are heard.
  * New or changed lines: scripts/spoken.mjs, then scripts/make-voices.mjs.
  */
 /** Where the voice comes from: the radio's speaker, the rally van's loudspeaker, or someone standing there. */
@@ -11,6 +11,8 @@ export type From = 'radio' | 'van' | 'near'
 type Player = (sound: ArrayBuffer, from: From) => Promise<() => void>
 
 const recorded = new Set<string>(files)
+/** Recordings added by hand, by the line they go with. Not .m4a, so scripts/make-voices.mjs leaves them alone. */
+const CLIPS: Record<string, string> = { 'Friends, ye lo aapki chai': 'modi-chai.mp3' }
 let player: Player | null = null
 let stopLast = () => {}
 
@@ -24,7 +26,8 @@ export function setPlayer(next: Player | null) {
 export function say(line: string, from: From): () => void {
   stopLast()
   const id = voiceId(line)
-  if (!player || !recorded.has(id)) return () => {}
+  const file = CLIPS[line] ?? (recorded.has(id) ? `${id}.m4a` : null)
+  if (!player || !file) return () => {}
   const play = player, late = new AbortController()
   let end = () => {}
   const stop = () => { late.abort(); end() }
@@ -33,7 +36,7 @@ export function say(line: string, from: From): () => void {
   const timer = window.setTimeout(() => late.abort(), 2500)
   void (async () => {
     try {
-      const reply = await fetch(`/voices/${id}.m4a`, { signal: late.signal })
+      const reply = await fetch(`/voices/${file}`, { signal: late.signal })
       if (!reply.ok) return
       const sound = await reply.arrayBuffer()
       if (late.signal.aborted) return

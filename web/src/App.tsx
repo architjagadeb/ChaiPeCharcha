@@ -156,6 +156,10 @@ export default function App() {
     if (chatter && !radioOn) return say(chatter.line, chatter.name === RALLY.name ? 'van' : chatter.name === DRIVER.name ? 'near' : 'radio')
   }, [chatter, radioOn])
 
+  useEffect(() => {
+    if (speech) return say(speech.line, 'near')
+  }, [speech])
+
   // The rally van's promise, once it has come into view
   const busy = useRef(false)
   useEffect(() => { busy.current = Boolean(speech) || radioOn || reading || riding || debating || waking !== null }, [speech, radioOn, reading, riding, debating, waking])

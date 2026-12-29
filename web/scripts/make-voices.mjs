@@ -1,7 +1,7 @@
 /*
  * Records the lines of the tapri's invented people: node --env-file=.env.local scripts/make-voices.mjs
  * Needs SARVAM_API_KEY, and macOS for afconvert. Lines already recorded are left alone, so a changed line costs only
- * itself; recordings of lines that are gone are removed. The politicians have no voice and never should.
+ * itself; recordings of lines that are gone are removed. No voices are made for the politicians here.
  */
 import { execFileSync } from 'node:child_process'
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
