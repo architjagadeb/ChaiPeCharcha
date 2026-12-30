@@ -51,4 +51,40 @@ export const POSTCARDS: Record<string, PostcardSet | undefined> = {
       },
     ],
   },
+  delhi: {
+    place: 'Delhi', line: 'Three times the capital failed its own people',
+    cards: [
+      {
+        id: '1984', year: '1984', date: 'November 1984', title: 'The state looked away',
+        alt: 'A burnt taxi and an empty cot in a lane lit by fire, a blue turban cloth on a washing line, and constables with their backs turned',
+        text: 'Two of Indira Gandhi’s Sikh bodyguards killed her. Mobs, some led by Congress men, then murdered 2,733 Sikhs in Delhi by the official count. Police stood by, and some helped. Rajiv Gandhi said the earth shakes when a mighty tree falls. Of 587 police cases, about 27 ended in conviction. By 2014, not one police officer had been convicted.',
+        sources: [
+          { name: 'Human Rights Watch', url: 'https://www.hrw.org/news/2014/10/29/india-no-justice-1984-anti-sikh-bloodshed' },
+          { name: 'Where the cases stand', url: 'https://www.tribuneindia.com/news/delhi/1984-anti-sikh-riots-40-years-on-major-highlights-and-where-cases-stand' },
+        ],
+      },
+      {
+        id: '2020', year: '2020', date: 'February 2020', title: '97 of 116 cases collapsed',
+        alt: 'A street of burnt shops strewn with bricks, a charred handcart, and police behind barricades far down the road',
+        text: 'BJP leader Kapil Mishra gave police three days to clear a protest. Riots began within hours: 53 dead, about two-thirds Muslim. The police, who answer to the Centre, were slow to act. By September 2025, 97 of 116 verdicts were acquittals; judges found signs of faked evidence. Tahir Hussain, then an AAP councillor, was convicted of murder. Mishra, who denies blame, is a Delhi minister.',
+        sources: [
+          { name: '2020 riots', url: 'https://en.wikipedia.org/wiki/2020_Delhi_riots' },
+          { name: 'Court findings', url: 'https://m.thewire.in/article/communalism/2020-delhi-riots-courts-cite-fabricated-evidence-rebuke-police-in-cases-of-acquittals' },
+          { name: 'Hussain', url: 'https://www.livelaw.in/news-updates/delhi-riots-tahir-hussain-life-imprisonment-ankit-sharma-murder-case-543789' },
+          { name: 'Mishra', url: 'https://en.wikipedia.org/wiki/Kapil_Mishra' },
+        ],
+      },
+      {
+        id: '2026', year: '2026', date: '25 July 2026', title: 'The minister had to go',
+        alt: 'Students with placards behind yellow police barricades, below the red sundial of Jantar Mantar, with tear gas drifting in',
+        text: 'NEET, the Modi government’s medical entrance exam, leaked and was cancelled for over 22 lakh students. Newspapers counted at least 12 suicides before the retest. Students camped at Jantar Mantar for weeks. When they marched on Parliament, police used batons and tear gas; people on both sides were hurt. Five days later, Education Minister Dharmendra Pradhan resigned.',
+        sources: [
+          { name: 'Exam cancelled', url: 'https://www.greaterkashmir.com/education/neet-ug-2026-cancelled-after-paper-leak-allegations-11828699' },
+          { name: 'Suicides', url: 'https://www.etvbharat.com/en/state/neet-ug-2026-re-exam-aspirant-dies-by-suicide-in-hyderabad-enn26062102007' },
+          { name: 'March', url: 'https://en.wikipedia.org/wiki/Sansad_Chalo_march' },
+          { name: 'Resignation', url: 'https://gulfnews.com/world/asia/india/neet-row-india-education-minister-dharmendra-pradhan-resigns-amid-cjp-protests-1.500619809' },
+        ],
+      },
+    ],
+  },
 }

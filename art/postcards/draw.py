@@ -1,6 +1,6 @@
-"""Makes the pictures of the Kashmir postcards and of their papier-mache page: python3 draw.py [name ...]
-Scenes come from blender/postcards/scenes.py, flowers and lettering are drawn here as SVG, and paint.py paints over both, stroke by stroke.
-Saved as WebP in web/public/postcards. The renders are kept in render/, so a repaint is quick; delete them after changing a scene."""
+"""Makes the pictures of the postcards and of the page they hang on, city by city: python3 draw.py [city/name ...]
+Scenes come from blender/postcards, flowers and lettering are drawn here as SVG, and paint.py paints over both, stroke by stroke.
+Saved as WebP in web/public/postcards/<city>. The renders are kept in render/, so a repaint is quick; delete them after changing a scene."""
 import base64, math, os, random, subprocess, sys, tempfile
 HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.join(HERE, '../..'); OUT = os.path.join(ROOT, 'web/public/postcards'); RENDER = os.path.join(HERE, 'render')
 CHROME = '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'; BLENDER = '/Applications/Blender.app/Contents'
@@ -110,15 +110,83 @@ def stamp():
     holes = ''.join(circ(x, y, 3.6, '#000') for k in range(0, 13) for x, y in ((k * 10, 0), (k * 10, 150))) + ''.join(circ(x, k * 10, 3.6, '#000') for k in range(0, 16) for x in (0, 120)); s = f'<mask id="perf"><rect width="120" height="150" fill="#fff"/>{holes}</mask><g mask="url(#perf)">' + rect(0, 0, 120, 150, '#f4ead2') + rect(11, 11, 98, 128, grad(('#2f6f7c', '#c9d9c2')))
     s += pth('M11 98L30 64L42 82L62 46L84 84L94 70L109 96V139H11Z', '#5d8495') + pth('M62 46L84 84L76 80L68 86L60 72L50 78L42 82ZM30 64L42 82L34 78L24 84L20 82Z', '#f8f3e4') + pth('M11 108Q60 94 109 106V139H11Z', MOSS[1]) + at(60, 92, chinar(39, RUST), 6)
     return 120, 150, s + rect(11, 11, 98, 128, 'none', f'stroke="{RED}" stroke-width="2.6"') + rect(15, 15, 90, 120, 'none', f'stroke="{CREAM}" stroke-width="1"') + '</g>'
-def mark(*date):
+def mark(place, *date):
     """A cancellation in worn black ink."""
     s = '<defs><path id="ring" d="M-31 0A31 31 0 0 1 31 0"/><filter id="ink" x="-20%" y="-20%" width="140%" height="140%"><feTurbulence type="fractalNoise" baseFrequency=".045" numOctaves="3" seed="4" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="2.4" result="d"/><feTurbulence type="fractalNoise" baseFrequency=".32" numOctaves="2" seed="8"/><feColorMatrix values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 -7 5"/><feComposite in="d" operator="in"/></filter></defs>'
-    s += '<g filter="url(#ink)" transform="translate(54 52) rotate(-11)" fill="none" stroke="#1d1b22" stroke-width="2.7"><circle r="43"/><circle r="25" stroke-width="1.6"/>' + ''.join(f'<path d="M48 {y}q13 -7 26 0t26 0t26 0t26 0"/>' for y in (-24, -12, 0, 12, 24)) + '<g fill="#1d1b22" stroke="none" font-family="Courier New, Courier, monospace" font-weight="700" text-anchor="middle"><text font-size="13" letter-spacing="1.5"><textPath href="#ring" startOffset="50%">SRINAGAR</textPath></text>'
+    s += '<g filter="url(#ink)" transform="translate(54 52) rotate(-11)" fill="none" stroke="#1d1b22" stroke-width="2.7"><circle r="43"/><circle r="25" stroke-width="1.6"/>' + ''.join(f'<path d="M48 {y}q13 -7 26 0t26 0t26 0t26 0"/>' for y in (-24, -12, 0, 12, 24)) + '<g fill="#1d1b22" stroke="none" font-family="Courier New, Courier, monospace" font-weight="700" text-anchor="middle"><text font-size="13" letter-spacing="1.5"><textPath href="#ring" startOffset="50%">' + place + '</textPath></text>'
     return 220, 110, s + f'<text y="-2" font-size="13">{date[0]}</text><text y="12" font-size="13">{date[1]}</text></g></g>'
 def letters(w, h, year, place, tone):
     y = h * .885; k = w / 960 if w > 800 else .9; text = lambda q, size, font, t, more='': f'<text x="{q:.0f}" y="{y:.0f}" font-size="{size * k:.0f}" font-family="{font}" {more} fill="#f7ebcd" stroke="{tone}" stroke-width="{size * k * .085:.1f}" paint-order="stroke" stroke-linejoin="round">{t}</text>'
     x, x2, a, b = (w * .068, w * .935, 'start', 'end') if int(year) < 2000 else (w * .935, w * .068, 'end', 'start'); big = text(x, 106, 'Rockwell, Georgia, serif', year, f'font-weight="700" letter-spacing="-1" text-anchor="{a}"')      # on the side with nobody in it
     return w, h, f'<g transform="translate({3 * k} {4 * k})" opacity=".5">' + big.replace('#f7ebcd', tone) + '</g>' + big + text(x2, 66, 'SignPainter, Brush Script MT, cursive', place, f'text-anchor="{b}"')
+
+# ---------------------------------------------------------------- Delhi: tiles, kites, marigolds, neem and a pigeon
+COBALT, MILK, HALDI, GERUA, NEEM = ('#163a86', '#5f8fd6'), ('#dfe4e2', '#fbf8ec'), ('#c9780c', '#ffd24a'), ('#a8330f', '#f08a35'), ('#33691f', '#a5c34c')
+def tile(k):
+    """One hand-painted tile, 60 across, in blue on white."""
+    s = rect(1, 1, 58, 58, grad(MILK)) + ''.join(at(x, y, circ(0, 0, 13, 'none', f'stroke="{COBALT[0]}" stroke-width="2.2"') + circ(0, 0, 7.5, grad(COBALT)), 0) for x, y in ((0, 0), (60, 0), (0, 60), (60, 60)))
+    if k % 2: s += ''.join(at(30, 30, petal(21, 6.5, COBALT, False), a + R.uniform(-4, 4)) for a in range(0, 360, 45)) + circ(30, 30, 5.6, grad(HALDI)) + ''.join(circ(30 + 13 * math.cos(q), 30 + 13 * math.sin(q), 1.7, GERUA[0]) for q in [math.pi / 4 * i + .39 for i in range(8)])
+    else: s += ''.join(at(30, 30, petal(23, 10, c, False), a + R.uniform(-3, 3)) for a, c in ((0, COBALT), (90, COBALT), (180, COBALT), (270, COBALT), (45, NEEM), (135, NEEM), (225, NEEM), (315, NEEM))) + at(30, 30, rose(9, GERUA, HALDI, 6))
+    return f'<svg x="0" y="0" width="60" height="60" viewBox="0 0 60 60">{s}</svg>'
+def tiles():
+    """Nine-slice, as the border of Kashmir: corners of 60, and edges with one repeat of 480."""
+    edge = lambda: rect(0, 0, EDGE, 60, '#8c8a80') + ''.join(at(60 * k, 0, tile(k)) for k in range(8)) + ''.join(rect(0, y, EDGE, w, c) for y, w, c in ((0, 4.6, GERUA[0]), (4.6, 1.6, HALDI[1]), (55.4, 4.6, GERUA[0]), (53.8, 1.6, HALDI[1])))
+    W = EDGE + 120; s = ''.join(f'<g transform="{t}">{edge()}</g>' for t in ('translate(60 0)', f'translate({W} 60) rotate(90)', f'translate({W - 60} {W}) rotate(180)', f'translate(0 {W - 60}) rotate(270)'))
+    for x, y in ((0, 0), (W - 60, 0), (W - 60, W - 60), (0, W - 60)): s += rect(x, y, 60, 60, grad(GERUA)) + rect(x + 3, y + 3, 54, 54, 'none', f'stroke="{HALDI[1]}" stroke-width="3"') + at(x + 30, y + 30, rose(22, MILK, HALDI, 8))
+    return W, W, s
+def marigold(r):
+    """Genda: ring upon ring of short frilled petals."""
+    c = R.choice((HALDI, GERUA, HALDI)); return circ(0, 0, r * .8, c[0]) + ''.join(at(0, 0, petal(r * q, r * .3, c, False, False, .08), 360 / n * k + R.uniform(-9, 9)) for q, n in ((1, 13), (.76, 11), (.52, 8), (.3, 5)) for k in range(n))
+def neem(l, bend=0., n=8):
+    """A drooping frond of curved, toothed leaflets."""
+    s = brushed(bez((0, 0), (bend * l, -l * .5), (0, -l)), l * .02, NEEM[0])
+    for k in range(n):
+        t = (k + .7) / n; x = 2 * t * (1 - t) * bend * l; y = -l * t
+        for q in (-1, 1):
+            L = l * .3 * (1.15 - t * .4); w = L * .17; e = [(w * math.sin(math.pi * i / 8) * (1 if i % 2 else .8) * (1 + .3 * q) , -L * i / 8) for i in range(9)] + [(-w * math.sin(math.pi * i / 8) * (1 if i % 2 else .8), -L * i / 8) for i in range(8, -1, -1)]
+            s += at(x, y, pth('M' + 'L'.join(f'{a + q * L * .16 * (b / L) ** 2:.1f} {b:.1f}' for a, b in e) + 'Z', grad(NEEM if R.random() < .7 else MOSS)) + brushed([(0, 0), (q * L * .05, -L * .5), (q * L * .14, -L * .9)], w * .22, '#dfe59a'), q * R.uniform(52, 72))
+    return s
+def kite(r, a, b, tail=True):
+    """A patang of tissue paper, with its bamboo bow and spine."""
+    d = f'M0 {-r}L{r * .96} 0L0 {r}L{-r * .96} 0Z'; s = pth(f'M{-r * .2} {r * .98}L{r * .2} {r * .98}L{r * .34} {r * 1.42}L{r * .1} {r * 1.3}L0 {r * 1.46}L{-r * .1} {r * 1.3}L{-r * .34} {r * 1.42}Z', grad(b)) + pth(d, grad(a)) + pth(f'M0 {-r}L{r * .48} {-r * .5}L0 0L{-r * .48} {-r * .5}Z', grad(b)) + pth(f'M0 {r}L{r * .4} {r * .58}L0 {r * .2}L{-r * .4} {r * .58}Z', grad(b), extra='opacity=".85"') + circ(0, -r * .5, r * .16, grad(a))
+    s += pth(f'M{-r * .96} 0Q0 {-r * 1.15} {r * .96} 0', 'none', '#8a5a26', r * .045) + pth(f'M0 {-r}V{r}', 'none', '#8a5a26', r * .05) + pth(d, 'none', '#f8ecc9', r * .025)
+    return s
+def garland(a, c, b, r=8.5):
+    p = bez(a, c, b, 200); out, last = '', None
+    for q in p:
+        if last is None or math.hypot(q[0] - last[0], q[1] - last[1]) > r * 1.25: out += at(*q, marigold(r * R.uniform(.9, 1.12)), R.uniform(0, 90)); last = q
+    return out
+def patang():
+    """The corner: kites aloft on their strings, over neem and marigolds."""
+    S = '#7b5b39'; s = ''.join(at(x, y, neem(l, b, n), a) for x, y, l, a, b, n in ((54, 54, 214, 101, .15, 9), (54, 54, 214, 169, -.15, 9), (60, 60, 176, 122, .1, 8), (60, 60, 172, 149, -.1, 8)))
+    s += brushed(bez((60, 60), (150, 80), (262, 168), 20), 2.6, S) + brushed(bez((60, 60), (80, 150), (150, 262), 20), 2.6, S) + garland((46, 22), (150, 98), (268, 26)) + garland((22, 46), (98, 150), (26, 268))
+    s += at(236, 112, kite(43, COBALT, HALDI), 118) + at(112, 238, kite(44, MADDER, MILK), 152) + at(182, 182, kite(56, GERUA, IRIS), 136)
+    return 330, 330, s + ''.join(at(x, y, marigold(r), 0) for x, y, r in ((78, 82, 25), (126, 52, 20), (52, 128, 20), (100, 116, 17), (118, 92, 15), (42, 42, 32), (268, 28, 15), (28, 268, 15)))
+def pigeon():
+    """The capital's real resident, on an electric wire, beside a kite that lost."""
+    G, D, L_ = ('#5a6577', '#aab5c4'), ('#333b4a', '#6d788a'), ('#8f9bab', '#d8dfe6'); wire = lambda dy, w: brushed(bez((2, 238 + dy), (150, 268 + dy), (308, 232 + dy), 24), w, '#23222a')
+    s = wire(0, 7) + wire(17, 4) + brushed(bez((236, 247), (252, 262), (246, 276)), 2, '#7b5b39') + at(262, 262, kite(30, MADDER, HALDI), 24)
+    s += ''.join(at(206 + k * 3, 190, petal(84 - k * 3, 11, D if k % 2 else G, False, False) + brushed([(0, -66), (0, -80 + k * 3)], 9, '#20242e'), 136 - k * 7) for k in range(5))                                      # tail
+    s += pth('M142 232l-4 16M144 236l-14 12M145 236l8 12M170 232l-2 14M170 234l-13 10M171 234l10 10', 'none', '#c8475a', 5)
+    s += pth('M96 104C70 150 84 214 142 236C186 248 226 222 228 194C226 156 184 122 146 96Z', grad(G))
+    for _ in range(170):
+        x, y = R.uniform(84, 200), R.uniform(118, 236); s += at(x, y, brushed([(0, 0), (R.uniform(-2, 2), 10)], 2.6, R.choice(('#c1cad6', '#77839a', '#929eb0', '#566176'))), R.uniform(-20, 10)) if ((x - 146) / 60) ** 2 + ((y - 176) / 58) ** 2 < .95 else ''
+    s += pth('M140 122C186 124 232 162 238 204C204 216 158 202 138 172Z', grad(L_))                                                                                                        # wing, with its two dark bars
+    for row in range(6):
+        for k in range(6): u = k / 5; s += at(146 + row * 13 + u * 5, 128 + row * 8 + u * (40 - row * 4), petal(28 + row * 2, 8, D if row in (3, 5) else L_ if (row + k) % 3 else G, False, False) + brushed([(0, -4), (0, -24)], 1, '#eef2f5' if row not in (3, 5) else '#8792a4'), 128 + R.uniform(-6, 6))
+    s += pth('M88 118C78 82 84 48 112 42C142 38 156 62 152 88C152 110 158 118 150 136C128 152 100 146 88 118Z', grad(D))
+    for _ in range(190):                                                                                                                                                                       # the neck shines green and violet
+        x, y = R.uniform(84, 156), R.uniform(88, 146); t = (y - 88) / 58
+        if abs(x - 120) < 30 + t * 6: s += at(x, y, brushed([(0, -4), (0, 6)], 3.4, R.choice(('#1f8a72', '#3fc09a', '#176a6a') if t < .5 + R.uniform(-.15, .15) else ('#7a3f94', '#a86cc0', '#5a2f7c'))), R.uniform(-25, 25))
+    for _ in range(60): a, q = R.uniform(0, 6.28), R.uniform(0, 27); s += at(116 + q * math.cos(a), 68 + q * math.sin(a) * .85, brushed([(-4, 0), (4, 1)], 2.4, R.choice(('#6f7c92', '#4a5568', '#8e9ab0'))), math.degrees(a) + 90)
+    s += pth('M88 70C74 72 62 78 56 86C68 90 82 88 92 84Z', grad(('#23242b', '#5a5c66'))) + pth('M92 66C84 62 76 66 76 73C82 77 90 76 94 72Z', MILK[1])
+    return 310, 300, s + circ(107, 65, 9, '#e9e2d2') + circ(107, 65, 7.4, '#e2571b') + circ(107, 65, 3.9, '#0c0b0d') + circ(105, 62.8, 1.7, '#fff')
+def stamp_delhi():
+    """No country's stamp: a kite over the old city's rooftops, with perforated edges."""
+    holes = ''.join(circ(x, y, 3.6, '#000') for k in range(0, 13) for x, y in ((k * 10, 0), (k * 10, 150))) + ''.join(circ(x, k * 10, 3.6, '#000') for k in range(0, 16) for x in (0, 120)); s = f'<mask id="perf"><rect width="120" height="150" fill="#fff"/>{holes}</mask><g mask="url(#perf)">' + rect(0, 0, 120, 150, '#f4ead2') + rect(11, 11, 98, 128, grad(('#f0b45a', '#5b9aa8')))
+    dome = lambda x, y, r: pth(f'M{x - r} {y}C{x - r * 1.35} {y - r * .9} {x - r * .3} {y - r * 1.3} {x} {y - r * 1.9}C{x + r * .3} {y - r * 1.3} {x + r * 1.35} {y - r * .9} {x + r} {y}Z', '#8a4a35')
+    s += dome(60, 104, 13) + dome(38, 107, 9) + dome(82, 107, 9) + rect(27, 104, 66, 12, '#8a4a35') + rect(19, 74, 4, 44, '#8a4a35') + rect(97, 74, 4, 44, '#8a4a35') + pth('M11 116H30V109H46V118H63V111H84V120H109V139H11Z', '#5a2c22') + rect(34, 103, 7, 7, '#2a1713') + rect(69, 105, 8, 7, '#2a1713')
+    return 120, 150, s + brushed(bez((66, 56), (74, 88), (56, 112), 14), 1.3, '#f8ecc9') + at(62, 42, kite(20, MADDER, HALDI), 18) + rect(11, 11, 98, 128, 'none', f'stroke="{COBALT[0]}" stroke-width="2.6"') + rect(15, 15, 90, 120, 'none', f'stroke="{CREAM}" stroke-width="1"') + '</g>'
 
 # ---------------------------------------------------------------- from drawing to painting
 def chrome(img, W, H, kind, q=.8):
@@ -130,24 +198,29 @@ def chrome(img, W, H, kind, q=.8):
 def svg(w, h, s, k=1): return 'data:image/svg+xml;base64,' + base64.b64encode(f'<svg xmlns="http://www.w3.org/2000/svg" width="{round(w * k)}" height="{round(h * k)}" viewBox="0 0 {w} {h}"><defs>{"".join(DEFS)}</defs>{s}</svg>'.encode()).decode()
 def paint(*a): subprocess.run([f'{BLENDER}/Resources/5.3/python/bin/python3.13', f'{HERE}/paint.py', *map(str, a)], check=True)
 def write(name, img, W, H, q):
-    data = chrome('data:image/png;base64,' + base64.b64encode(open(img, 'rb').read()).decode(), W, H, 'webp', q); assert data[8:12] == b'WEBP'; os.makedirs(OUT, exist_ok=True); open(f'{OUT}/{name}.webp', 'wb').write(data); print(name, (W, H), len(data) // 1024, 'KB', flush=True)
-def scene(name, shape):
-    if not os.path.exists(f'{RENDER}/{name}-{shape}.exr'): os.makedirs(RENDER, exist_ok=True); subprocess.run([f'{BLENDER}/MacOS/Blender', '-b', '--factory-startup', '-P', f'{ROOT}/blender/postcards/scenes.py', '--', name, RENDER, '48'], check=True, capture_output=True)
-    return f'{RENDER}/{name}-{shape}.png', '--exr', f'{RENDER}/{name}-{shape}.exr'
-CARDS = {'1947': ('Srinagar airfield', '#3a2413', ()), '1990': ('The Valley', '#1b2138', ('--snow',)), '2024': ('Voting day', '#4a2412', ())}
-# Drawing, its size when painted, its size when saved, quality, how fine the brush
-FLAT = {'border': (border, 2.4, 1.2, .74, 1.1), 'corner': (corner, 3, 1.7, .76, 1.5), 'kingfisher': (kingfisher, 3, 1.3, .8, 1.6), 'stamp': (stamp, 5, 1.8, .8, .7)}
-MARKS = {'mark-1947': ('26 OCT', '1947'), 'mark-1990': ('JAN', '1990'), 'mark-2024': ('8 OCT', '2024')}
-def save(name, seed):
-    R.seed(seed); DEFS.clear()
+    data = chrome('data:image/png;base64,' + base64.b64encode(open(img, 'rb').read()).decode(), W, H, 'webp', q); assert data[8:12] == b'WEBP'; os.makedirs(os.path.dirname(f'{OUT}/{name}'), exist_ok=True); open(f'{OUT}/{name}.webp', 'wb').write(data); print(name, (W, H), len(data) // 1024, 'KB', flush=True)
+def scene(city, name, shape):
+    f = f'{RENDER}/{city}/{name}-{shape}'
+    if not os.path.exists(f'{f}.exr'): os.makedirs(os.path.dirname(f), exist_ok=True); subprocess.run([f'{BLENDER}/MacOS/Blender', '-b', '--factory-startup', '-P', f'{ROOT}/blender/postcards/{CITIES[city]["scenes"]}', '--', name, os.path.dirname(f), '48'], check=True, capture_output=True)
+    return f'{f}.png', '--exr', f'{f}.exr'
+# art: each drawing, its size when painted, its size when saved, quality, how fine the brush. cards: place, tone, more for the painter
+CITIES = {
+    'srinagar': dict(scenes='scenes.py', foot='lake', art={'border': (border, 2.4, 1.2, .74, 1.1), 'corner': (corner, 3, 1.7, .76, 1.5), 'bird': (kingfisher, 3, 1.3, .8, 1.6), 'stamp': (stamp, 5, 1.8, .8, .7)},
+        marks={'1947': ('26 OCT', '1947'), '1990': ('JAN', '1990'), '2024': ('8 OCT', '2024')}, cards={'1947': ('Srinagar airfield', '#3a2413', ()), '1990': ('The Valley', '#1b2138', ('--snow',)), '2024': ('Voting day', '#4a2412', ())}),
+    'delhi': dict(scenes='scenes_delhi.py', foot='roofs', art={'border': (tiles, 2.4, 1.2, .74, .9), 'corner': (patang, 3, 1.7, .76, 1.4), 'bird': (pigeon, 3, 1.3, .8, 1.5), 'stamp': (stamp_delhi, 5, 1.8, .8, .7)},
+        marks={'1984': ('NOV', '1984'), '2020': ('FEB', '2020'), '2026': ('25 JUL', '2026')}, cards={'1984': ('East Delhi', '#2a1210', ()), '2020': ('North East Delhi', '#1d1f25', ()), '2026': ('Jantar Mantar', '#4a1a12', ())}),
+}
+def names(city): c = CITIES[city]; return [*c['art'], *(f'mark-{y}' for y in c['marks']), 'paper', 'foot', *(y + s for y in c['cards'] for s in ('', '-tall'))]
+def save(path):
+    """`paper` is shared by all cities, so it has no folder."""
+    city, name = path.split('/') if '/' in path else ('srinagar', path); c = CITIES[city]; seed = names(city).index(name) + 1; R.seed(seed); DEFS.clear()
     with tempfile.TemporaryDirectory() as t:
-        a, b = f'{t}/a.png', f'{t}/b.png'
-        if name[:4] in CARDS:
-            place, tone, more = CARDS[name[:4]]; shape, W, H = ('tall', 760, 884) if name.endswith('tall') else ('wide', 960, 787); open(a, 'wb').write(chrome(svg(*letters(W, H, name[:4], place, tone)), W, H, 'png')); paint(*scene(name[:4], shape)[:1], b, *scene(name[:4], shape)[1:], '--letters', a, '--seed', seed, *more); write(name, b, W, H, .72)
-        elif name == 'foot': src, *exr = scene('lake', 'foot'); paint(src, b, *exr, '--wash', '--seed', seed); write(name, b, 1360, 468, .45)
-        elif name == 'paper': paint('1200x900', b, '--seed', seed); write(name, b, 1200, 900, .72)
-        elif name in MARKS: w, h, s = mark(*MARKS[name]); open(b, 'wb').write(chrome(svg(w, h, s, 2), w * 2, h * 2, 'png')); write(name, b, w * 2, h * 2, .7)
-        else: draw, k, k2, q, fine = FLAT[name]; w, h, s = draw(); open(a, 'wb').write(chrome(svg(w, h, s, k), round(w * k), round(h * k), 'png')); paint(a, b, '--flat', '--fine', fine, '--seed', seed); write(name, b, round(w * k2), round(h * k2), q)
-NAMES = [*FLAT, *MARKS, 'paper', 'foot', *(c + s for c in CARDS for s in ('', '-tall'))]
+        a, b = f'{t}/a.png', f'{t}/b.png'; year = name[:4]
+        if year in c['cards']:
+            place, tone, more = c['cards'][year]; shape, W, H = ('tall', 760, 884) if name.endswith('tall') else ('wide', 960, 787); src, *exr = scene(city, year, shape); open(a, 'wb').write(chrome(svg(*letters(W, H, year, place, tone)), W, H, 'png')); paint(src, b, *exr, '--letters', a, '--seed', seed, *more); write(path, b, W, H, .72)
+        elif name == 'foot': src, *exr = scene(city, c['foot'], 'foot'); paint(src, b, *exr, '--wash', '--seed', seed); write(path, b, 1360, 468, .45)
+        elif name == 'paper': paint('1200x900', b, '--seed', seed); write(path, b, 1200, 900, .72)
+        elif name.startswith('mark-'): w, h, s = mark(city.upper(), *c['marks'][name[5:]]); open(b, 'wb').write(chrome(svg(w, h, s, 2), w * 2, h * 2, 'png')); write(path, b, w * 2, h * 2, .7)
+        else: draw, k, k2, q, fine = c['art'][name]; w, h, s = draw(); open(a, 'wb').write(chrome(svg(w, h, s, k), round(w * k), round(h * k), 'png')); paint(a, b, '--flat', '--fine', fine, '--seed', seed); write(path, b, round(w * k2), round(h * k2), q)
 if __name__ == '__main__':
-    for n in sys.argv[1:] or NAMES: save(n, NAMES.index(n) + 1)
+    for n in sys.argv[1:] or ['paper', *(f'{c}/{n}' for c in CITIES for n in names(c) if n != 'paper')]: save(n)

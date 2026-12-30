@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { POSTCARDS } from '../config/postcards'
 import { DRIVER, END, SHARE, STOPS } from '../config/ride'
-import { picture, Postcards } from './Postcards'
+import { pictures, Postcards } from './Postcards'
 import type { RideState } from './useRide'
 import { tv } from './tv'
 import { useRideSong } from './useRideSong'
@@ -25,7 +25,7 @@ export function RideCard({ ride: { view, to, here }, onNext, onSkip, onAgain, on
   const coming = halted ? undefined : POSTCARDS[stop.id]
   // The art is fetched on the way, so the cards do not drop in blank
   useEffect(() => {
-    if (coming) for (const name of ['foot', 'corner', 'kingfisher', 'paper', 'border', 'stamp', ...coming.cards.flatMap((c) => [picture(c.id), `mark-${c.id}`])]) new Image().src = `/postcards/${name}.webp`
+    if (coming) for (const url of pictures(stop.id, coming)) new Image().src = url
   }, [coming])
   const share = async () => {
     const link = `${window.location.origin}/`
@@ -55,7 +55,7 @@ export function RideCard({ ride: { view, to, here }, onNext, onSkip, onAgain, on
         </div>
       )}
 
-      {cards && <Postcards key={stop.id} set={cards} onClose={() => { setSeen(stop.id); dialog.current?.focus() }} />}
+      {cards && <Postcards key={stop.id} stop={stop.id} set={cards} onClose={() => { setSeen(stop.id); dialog.current?.focus() }} />}
 
       <section className="ride-card" data-open={here || view === 'loading'} inert={!!cards}>
         <div role="status">

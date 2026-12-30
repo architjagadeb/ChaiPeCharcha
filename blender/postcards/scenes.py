@@ -1,4 +1,4 @@
-"""The scenes under the Kashmir postcards, to be painted over by art/postcards/paint.py.
+"""The scenes under the Kashmir postcards, to be painted over by art/postcards/paint.py. Other cities have a file of their own and use `run`.
 blender -b --factory-startup -P scenes.py -- 1947 out_folder [samples] [scale]
 Saves for each shape of card a picture, <name>-<shape>.png, and its depth and normals, .exr. Reuses the auto ride's models."""
 import os, sys, time
@@ -197,13 +197,16 @@ def lake():
                     for j in range(c): b = 2 * pi * (j + ring * .5) / c; grid(S, G, lambda u, v: (lambda s_, z_, w_: (x + s_ * cos(b) - w_ * sin(b), y + s_ * sin(b) + w_ * cos(b), L + .1 + z_))(l * v * sin(tilt) + .02, l * v * cos(tilt) + .05 * sin(pi * v), (u - .5) * .2 * sin(pi * min(1, v * .93 + .05))), 4, 6)
     return {'foot': look((0, -7.5, 2.2), (0, 40, 4.6), 62)}
 
-SCENES = {'1947': y1947, '1990': y1990, '2024': y2024, 'lake': lake}
-if __name__ == '__main__':
+def run(scenes):
     a = sys.argv[sys.argv.index('--') + 1:]; name, out = a[:2]; n = int(a[2]) if len(a) > 2 else 48; k = float(a[3]) if len(a) > 3 else 1.; t0 = time.time()
     bpy.ops.wm.read_factory_settings(use_empty=True); m._cache.clear(); group.clear(); people.RIG.clear(); R.seed(7); sc = bpy.context.scene
-    cams = SCENES[name](); finish(); street.cycles(n); sc.view_settings.view_transform = 'AgX'; sc.view_settings.look = 'AgX - Medium High Contrast'; sc.view_settings.exposure = .5
-    v = sc.view_layers[0]; v.use_pass_z = v.use_pass_normal = True; im = sc.render.image_settings; print('built', round(time.time() - t0), flush=True)
+    cams = scenes[name](); finish(); street.cycles(n); sc.view_settings.view_transform = 'AgX'; sc.view_settings.look = 'AgX - Medium High Contrast'; sc.view_settings.exposure = .5
+    v = sc.view_layers[0]; v.use_pass_z = v.use_pass_normal = True; im = sc.render.image_settings; haze = [o for o in sc.objects if o.type == 'MESH' and o.data.materials and o.data.materials[0].name.startswith('smoke')]; print('built', round(time.time() - t0), flush=True)
     for shape, cam in cams.items():
         sc.camera = cam; w, h = SIZES[shape]; sc.render.resolution_x, sc.render.resolution_y = int(w * k), int(h * k); sc.render.film_transparent = False
-        im.media_type = 'MULTI_LAYER_IMAGE'; im.file_format = 'OPEN_EXR_MULTILAYER'; im.color_depth = '16'; sc.render.filepath = f'{out}/{name}-{shape}.exr'; bpy.ops.render.render(write_still=True)
-        im.media_type = 'IMAGE'; im.file_format = 'PNG'; im.color_depth = '8'; bpy.data.images['Render Result'].save_render(f'{out}/{name}-{shape}.png'); print(shape, round(time.time() - t0), flush=True)
+        im.media_type = 'MULTI_LAYER_IMAGE'; im.file_format = 'OPEN_EXR_MULTILAYER'; im.color_depth = '16'; sc.render.filepath = f'{out}/{name}-{shape}.exr'
+        for o in haze: o.hide_render = True          # smoke would leave specks in the depth and normals, and so in the painter's pencil lines
+        bpy.ops.render.render(write_still=True)
+        for o in haze: o.hide_render = False
+        im.media_type = 'IMAGE'; im.file_format = 'PNG'; im.color_depth = '8'; haze and bpy.ops.render.render(); bpy.data.images['Render Result'].save_render(f'{out}/{name}-{shape}.png'); print(shape, round(time.time() - t0), flush=True)
+if __name__ == '__main__': run({'1947': y1947, '1990': y1990, '2024': y2024, 'lake': lake})

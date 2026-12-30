@@ -84,7 +84,7 @@ Seven stops, each with its own landmark, weather, traffic, song and story. Tunne
 
 ### Postcards
 
-At Srinagar the street turns black and white, and a page painted like Kashmiri papier-mâché opens over it. A red thread leads through three postcards: 1947, 1990 and 2024. Turn each one over to read what happened and who was responsible, then tap anywhere and the thread runs on to the next. The other cities do not have postcards yet.
+At Srinagar and Delhi the street turns black and white, and a painted page opens over it: Kashmiri papier-mâché for one, Old Delhi's tiles, kites and rooftops for the other. A red thread leads through three postcards: 1947, 1990 and 2024 in Kashmir, and 1984, 2020 and 2026 in Delhi. Turn each one over to read what happened and who was responsible, then tap anywhere and the thread runs on to the next. The other cities do not have postcards yet.
 
 ### बहस मंडी: debate the vegetable seller
 
@@ -215,7 +215,7 @@ ChaiPeCharcha/
 │   │   ├── models/         Characters, full size and phone size (_s)
 │   │   ├── street/         The tapri and its street, for each time of day
 │   │   ├── ride/           The seven cities, the auto and the traffic
-│   │   ├── postcards/      Postcards and their page
+│   │   ├── postcards/      Postcards and their page, a folder per city
 │   │   ├── fonts/          Handwriting on the postcards
 │   │   └── voices/         Recorded lines
 │   ├── src/
@@ -295,10 +295,10 @@ This packs `model-originals/*.glb` into full-size and phone-size copies. The ori
 **The postcards** start as Blender scenes and drawn flowers. A Python script then repaints them stroke by stroke, and Chrome saves the result. From `art/postcards`, on a Mac with Blender and Chrome installed:
 
 ```bash
-python3 draw.py                          # all of them, or name some: 1947 1990-tall corner
+python3 draw.py                          # all of them, or name some: srinagar/1947 delhi/corner
 ```
 
-The scenes are in `blender/postcards/scenes.py` and the brushwork is in `paint.py`. Renders are kept in `art/postcards/render`, which is not in the repo. Delete a scene's files there after you change it.
+The scenes are in `blender/postcards`, with `scenes.py` for Kashmir and `scenes_delhi.py` for Delhi, and the brushwork is in `paint.py`. Renders are kept in `art/postcards/render`, which is not in the repo. Delete a scene's files there after you change it.
 
 ## Privacy
 

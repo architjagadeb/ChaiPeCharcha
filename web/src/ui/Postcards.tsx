@@ -5,11 +5,17 @@ import './postcards.css'
 
 const still = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches
 
+/** Each city has a folder of its own, so a new one needs only data and art. */
+const art = (stop: string, name: string) => `/postcards/${stop}/${name}.webp`
 /** Upright screens have their own, taller picture. The same test as in postcards.css. */
-export const picture = (id: string) => (window.matchMedia('(max-aspect-ratio: 21/20)').matches ? `${id}-tall` : id)
+const picture = (stop: string, id: string) => art(stop, window.matchMedia('(max-aspect-ratio: 21/20)').matches ? `${id}-tall` : id)
+/** Every picture a stop's cards use, to fetch ahead. The paper is shared by all cities. */
+export const pictures = (stop: string, set: PostcardSet) => ['/postcards/paper.webp',
+  ...['foot', 'corner', 'bird', 'border', 'stamp'].map((name) => art(stop, name)),
+  ...set.cards.flatMap((c) => [picture(stop, c.id), art(stop, `mark-${c.id}`)])]
 
 /** Three postcards strung on a thread, one at a time, over the halted auto. */
-export function Postcards({ set, onClose }: { set: PostcardSet; onClose: () => void }) {
+export function Postcards({ stop, set, onClose }: { stop: string; set: PostcardSet; onClose: () => void }) {
   const [shown, setShown] = useState(0)
   const [landed, setLanded] = useState(0)
   const [open, setOpen] = useState<number | null>(null)
@@ -31,7 +37,7 @@ export function Postcards({ set, onClose }: { set: PostcardSet; onClose: () => v
   useEffect(() => { after.current?.()?.focus({ preventScroll: true }); after.current = null })
 
   useEffect(() => {
-    const seen = new ResizeObserver(() => { const el = page.current!; setSize({ w: el.clientWidth, h: el.clientHeight }) })
+    const seen = new ResizeObserver(() => { const el = page.current; if (el) setSize({ w: el.clientWidth, h: el.clientHeight }) })     // it can fire once more as the page closes
     seen.observe(page.current!)
     return () => seen.disconnect()
   }, [])
@@ -86,15 +92,15 @@ export function Postcards({ set, onClose }: { set: PostcardSet; onClose: () => v
   const hung = size && layOut(size.w, size.h)
 
   return (
-    <section ref={section} className="cards" tabIndex={-1} aria-label={`${set.place}: ${set.line}`} data-open={open !== null} data-done={done} data-skipped={skipped} data-closing={closing}
+    <section ref={section} className="cards" tabIndex={-1} aria-label={`${set.place}: ${set.line}`} data-stop={stop} style={{ '--border': `url(${art(stop, 'border')})` } as CSSProperties} data-open={open !== null} data-done={done} data-skipped={skipped} data-closing={closing}
       onClick={(e) => { if (open !== null && !(e.target as Element).closest('a, .cards-tools')) putBack(open) }}>
       <div className="cards-grey" />
       <div className="cards-page" ref={page}>
         <div className="cards-paper" aria-hidden="true" />
         <div className="cards-border" aria-hidden />
-        <img className="cards-foot" src="/postcards/foot.webp" alt="" />
-        {['tl', 'tr'].map((at) => <img key={at} className="cards-corner" data-at={at} src="/postcards/corner.webp" alt="" />)}
-        <img className="cards-bird" src="/postcards/kingfisher.webp" alt="" />
+        <img className="cards-foot" src={art(stop, 'foot')} alt="" />
+        {['tl', 'tr'].map((at) => <img key={at} className="cards-corner" data-at={at} src={art(stop, 'corner')} alt="" />)}
+        <img className="cards-bird" src={art(stop, 'bird')} alt="" />
         <header className="cards-title"><h2>{set.place}</h2><p>{set.line}</p></header>
         {size && hung && (
           <>
@@ -116,10 +122,10 @@ export function Postcards({ set, onClose }: { set: PostcardSet; onClose: () => v
                     <div className="card-turn">
                       <button ref={(el) => { fronts.current[i] = el }} type="button" className="card-front" aria-label={`${card.year}, ${card.title}. ${card.alt}. Turn over`} inert={open === i}
                         onClick={(e) => { if (open === null) { e.stopPropagation(); turn(i) } }}>
-                        <img src={`/postcards/${picture(card.id)}.webp`} alt="" draggable={false} />
+                        <img src={picture(stop, card.id)} alt="" draggable={false} />
                       </button>
                       <article ref={(el) => { backs.current[i] = el }} className="card-back" tabIndex={-1} aria-label={card.title} inert={open !== i}>
-                        <div className="back-head" aria-hidden="true"><span>Post Card</span><img className="back-stamp" src="/postcards/stamp.webp" alt="" /><img className="back-mark" src={`/postcards/mark-${card.id}.webp`} alt="" /></div>
+                        <div className="back-head" aria-hidden="true"><span>Post Card</span><img className="back-stamp" src={art(stop, 'stamp')} alt="" /><img className="back-mark" src={art(stop, `mark-${card.id}`)} alt="" /></div>
                         <header><p>{card.date}</p><h3>{card.title}</h3></header>
                         <p className="card-text">{card.text}</p>
                         <footer><strong>History, not parody.</strong> Sources: {card.sources.map((s, n) => <span key={s.url}>{n > 0 && ', '}<a href={s.url} target="_blank" rel="noreferrer">{s.name}</a></span>)}</footer>
