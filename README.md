@@ -84,7 +84,7 @@ Seven stops, each with its own landmark, weather, traffic, song and story. Tunne
 
 ### Postcards
 
-At Srinagar and Delhi the street turns black and white, and a painted page opens over it: Kashmiri papier-mâché for one, Old Delhi's tiles, kites and rooftops for the other. A red thread leads through three postcards: 1947, 1990 and 2024 in Kashmir, and 1984, 2020 and 2026 in Delhi. Turn each one over to read what happened and who was responsible, then tap anywhere and the thread runs on to the next. The other cities do not have postcards yet.
+At Srinagar, Delhi and Lucknow the street turns black and white, and a painted page opens over it: Kashmiri papier-mâché, Old Delhi's tiles, kites and rooftops, or Lucknow's chikan embroidery and Rumi Darwaza. A red thread leads through three postcards: 1947, 1990 and 2024 in Kashmir, 1984, 2020 and 2026 in Delhi, and 1995, 2010 and 2020 in Lucknow. Turn each one over to read what happened and who was responsible, then tap anywhere and the thread runs on to the next. The other cities do not have postcards yet.
 
 ### बहस मंडी: debate the vegetable seller
 
@@ -298,7 +298,7 @@ This packs `model-originals/*.glb` into full-size and phone-size copies. The ori
 python3 draw.py                          # all of them, or name some: srinagar/1947 delhi/corner
 ```
 
-The scenes are in `blender/postcards`, with `scenes.py` for Kashmir and `scenes_delhi.py` for Delhi, and the brushwork is in `paint.py`. Renders are kept in `art/postcards/render`, which is not in the repo. Delete a scene's files there after you change it.
+The scenes are in `blender/postcards`, with `scenes.py` for Kashmir, `scenes_delhi.py` for Delhi and `scenes_lucknow.py` for Lucknow, and the brushwork is in `paint.py`. Renders are kept in `art/postcards/render`, which is not in the repo. Delete a scene's files there after you change it.
 
 ## Privacy
 

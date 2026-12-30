@@ -188,6 +188,72 @@ def stamp_delhi():
     s += dome(60, 104, 13) + dome(38, 107, 9) + dome(82, 107, 9) + rect(27, 104, 66, 12, '#8a4a35') + rect(19, 74, 4, 44, '#8a4a35') + rect(97, 74, 4, 44, '#8a4a35') + pth('M11 116H30V109H46V118H63V111H84V120H109V139H11Z', '#5a2c22') + rect(34, 103, 7, 7, '#2a1713') + rect(69, 105, 8, 7, '#2a1713')
     return 120, 150, s + brushed(bez((66, 56), (74, 88), (56, 112), 14), 1.3, '#f8ecc9') + at(62, 42, kite(20, MADDER, HALDI), 18) + rect(11, 11, 98, 128, 'none', f'stroke="{COBALT[0]}" stroke-width="2.6"') + rect(15, 15, 90, 120, 'none', f'stroke="{CREAM}" stroke-width="1"') + '</g>'
 
+# ---------------------------------------------------------------- Lucknow: chikan needlework, jasmine, roses and a sarus crane
+MINT, THREAD, GULAB, BELA, PATTI = ('#6fa295', '#98c3b5'), '#fffdf3', ('#a52c50', '#ef9aa8'), ('#d8d6c0', '#fffef6'), ('#27573a', '#7da765')
+def stitch(p, w=2.2, dash=7, c=THREAD):
+    """A line of thread, stitch by stitch, with a little shadow under it."""
+    d = 'M' + 'L'.join(f'{x:.1f} {y:.1f}' for x, y in p); return pth(d, 'none', '#3d6f66', w * 1.1, f'stroke-dasharray="{dash} {dash * .42:.1f}" transform="translate(1.1 1.5)" opacity=".5"') + pth(d, 'none', c, w, f'stroke-dasharray="{dash} {dash * .42:.1f}"')
+def satin(l, w, c=THREAD, shade='#c9dcd0'):
+    """A petal filled with threads laid side by side."""
+    e = lambda t: w * math.sin(math.pi * min(1, t * .92 + .06)) ** .8; s = pth('M' + 'L'.join(f'{q * e(t):.1f} {-l * t:.1f}' for q, ts in ((1, range(11)), (-1, range(10, -1, -1))) for t in [k / 10 for k in ts]) + 'Z', shade, '#4d7d72', .7)
+    n = max(5, int(l / 2.3)); return s + ''.join(brushed([(-e(t) * .95, -l * t + 1.2), (0, -l * t - .8), (e(t) * .95, -l * t + 1.2)], 1.9, c) for t in [(k + .5) / n for k in range(n)])
+def butti(r, n=6):
+    """The little flower of chikan work: satin petals round a ring of French knots."""
+    t = R.uniform(0, 60); return ''.join(at(0, 0, satin(r, r * .24), 360 / n * k + t) for k in range(n)) + circ(0, 0, r * .2, MINT[0]) + ''.join(circ(r * .24 * math.cos(a), r * .24 * math.sin(a), r * .085, THREAD) for a in [k * 1.047 for k in range(6)]) + circ(0, 0, r * .09, THREAD)
+def weave_(w, h, c, n=1.):
+    return rect(0, 0, w, h, grad(c)) + ''.join(brushed([(x, 0), (x + R.uniform(-.6, .6), h / 2), (x, h)], .7, '#ffffff22') for x in range(2, int(w), 5)) + ''.join(brushed([(0, y), (w / 2, y + R.uniform(-.5, .5)), (w, y)], .7, '#1f4a4418') for y in range(2, int(h), 5))
+def chikan():
+    """Nine-slice, as the border of Kashmir: corners of 60, and edges with one repeat of 480."""
+    def edge():
+        s = weave_(EDGE, 60, MINT); y = lambda x: 30 + 10 * math.sin(x / EDGE * 8 * math.pi + math.pi / 2); s += stitch([(x, y(x)) for x in range(0, EDGE + 1, 5)], 2.4, 6)
+        for k in range(8):
+            x = 30 + 60 * k; q = 1 if y(x) > 30 else -1; s += at(x, 30 - q * 5, butti(15.5, 5 + k % 2)) + ''.join(at(x + d * 22, y(x + d * 22), satin(14, 3.6), d * 38 + (180 if q < 0 else 0) + R.uniform(-8, 8)) for d in (-1, 1)) + ''.join(circ(x + 30 + d, 30 + 13 * (1 if k % 2 else -1), 1.9, THREAD) for d in (-6, 0, 6))
+        s += stitch([(x, 51.5) for x in range(0, EDGE + 1, 8)], 1.5, 4) + stitch([(x, 8.5) for x in range(0, EDGE + 1, 8)], 1.5, 4)
+        for x in range(0, EDGE, 20): s += pth(f'M{x} 0V2Q{x + 10} 11 {x + 20} 2V0Z', '#f6f2e2', '#c8b98f', .8)      # the scalloped hem
+        return s + rect(0, 57.4, EDGE, 2.6, GOLD)
+    W = EDGE + 120; s = ''.join(f'<g transform="{t}">{edge()}</g>' for t in ('translate(60 0)', f'translate({W} 60) rotate(90)', f'translate({W - 60} {W}) rotate(180)', f'translate(0 {W - 60}) rotate(270)'))
+    for x, y in ((0, 0), (W - 60, 0), (W - 60, W - 60), (0, W - 60)): s += at(x, y, weave_(60, 60, ('#a65568', '#cf8793'))) + rect(x + 3, y + 3, 54, 54, 'none', f'stroke="{GOLD}" stroke-width="2.6"') + at(x + 30, y + 30, butti(22, 8))
+    return W, W, s
+def bela(r):
+    """Jasmine, as sold in strings outside the bazaar."""
+    return circ(0, 0, r * .5, '#bcc7a0') + ''.join(at(0, 0, petal(r * q, r * .34, BELA, False, False) + brushed([(0, -r * .15), (0, -r * q * .7)], r * .07, '#b9bd98'), 360 / n * k + o + R.uniform(-5, 5)) for q, n, o in ((1, 8, 0), (.7, 6, 20)) for k in range(n)) + circ(0, 0, r * .15, grad(('#c9a83c', '#f1dc86')))
+def bud(l): return at(0, 0, petal(l, l * .22, BELA, False, False)) + at(0, 0, petal(l * .42, l * .2, PATTI, False, False)) + brushed([(0, 0), (0, l * .3)], l * .09, PATTI[0])
+def gulab(r):
+    """A full Awadh rose, whorl inside whorl."""
+    s = ''.join(at(0, 0, petal(r * 1.35, r * .24, PATTI), a) for a in (20, 140, 255))
+    for q, n, w in ((1, 7, .52), (.8, 6, .45), (.6, 5, .36), (.4, 4, .26)): o = R.uniform(0, 80); s += ''.join(at(0, 0, petal(r * q, r * w, GULAB, False, False) + brushed(bez((-r * w * .7, -r * q * .7), (0, -r * q * 1.08), (r * w * .7, -r * q * .7)), r * .06, '#ffd9d6'), 360 / n * k + o) for k in range(n))
+    return s + circ(0, 0, r * .16, GULAB[0]) + brushed([(r * .13 * math.cos(a), r * .13 * math.sin(a)) for a in [k * .7 for k in range(8)]], r * .05, '#ffd9d6')
+def dupatta():
+    """The corner: the end of an embroidered dupatta, under jasmine and roses."""
+    sc = lambda a, b, n: ''.join(f'Q{a[0] + (b[0] - a[0]) * (k + .5) / n + 9:.1f} {a[1] + (b[1] - a[1]) * (k + .5) / n + 9:.1f} {a[0] + (b[0] - a[0]) * (k + 1) / n:.1f} {a[1] + (b[1] - a[1]) * (k + 1) / n:.1f}' for k in range(n)); d = 'M14 14L246 14' + sc((246, 14), (14, 246), 15) + 'Z'
+    s = pth(d, '#5b4a33', extra='opacity=".28" transform="translate(4 6)"') + pth(d, grad(('#c57e8b', '#e6b4b6')), '#f8f0de', 2.6) + stitch([(222, 22), (22, 222)], 2.4, 7) + stitch([(206, 22), (22, 206)], 1.6, 4)
+    s += ''.join(at(x, y, butti(r, 6)) for x, y, r in ((150, 46, 15), (118, 78, 16), (82, 114, 16), (48, 150, 15), (168, 26, 9), (26, 168, 9)))
+    s += ''.join(at(x, y, sprig(l, b, n, False), a) for x, y, l, a, b, n in ((60, 60, 232, 101, .16, 8), (60, 60, 232, 169, -.16, 8), (66, 66, 190, 124, .1, 6), (66, 66, 188, 147, -.1, 6)))
+    for a, b, c in (((30, 24), (150, 74), (290, 34)), ((24, 30), (74, 150), (34, 290))): s += ''.join(at(*q, bela(R.uniform(9.5, 12))) for q in bez(a, b, c, 15))
+    s += ''.join(at(x, y, bud(24), a) for x, y, a in ((214, 122, 100), (122, 214, 170), (196, 164, 128), (164, 196, 142), (270, 70, 95), (70, 270, 175)))
+    s += at(172, 104, gulab(27)) + at(104, 172, gulab(28)) + at(156, 156, gulab(23)) + ''.join(at(x, y, bela(r)) for x, y, r in ((206, 78, 21), (78, 206, 21), (138, 132, 20), (236, 104, 16), (104, 236, 16), (188, 142, 15), (142, 188, 15)))
+    return 330, 330, s + at(74, 74, gulab(44)) + at(128, 48, bela(24)) + at(48, 128, bela(24)) + at(36, 36, gulab(27))
+def sarus():
+    """The state bird, tall as a man, among the reeds."""
+    G, D, H, LEG = ('#75808c', '#c3ccd2'), ('#3e4854', '#7b8894'), ('#8f1a16', '#dd4a32'), '#c9716a'
+    s = ''.join(at(x, 292, brushed(bez((0, 0), (R.uniform(-8, 8), -l * .6), (R.uniform(-22, 22), -l), 10), 5.5, R.choice(('#5d8f45', '#89a850', '#3f6b38')))) for x, l in [(R.uniform(60, 285), R.uniform(38, 105)) for _ in range(30)])
+    s += pth('M176 206L170 246L178 288M198 206L204 244L196 288', 'none', LEG, 6.5) + pth('M178 288l-20 4M178 288l12 5M196 288l-14 5M196 288l18 4', 'none', LEG, 4) + circ(170.5, 246, 5, '#a8544f') + circ(203.5, 244, 5, '#a8544f')
+    s += ''.join(at(226 + k * 3, 160 + k * 5, petal(74 - k * 4, 11, D if k % 2 else G, False, False) + brushed([(0, -6), (0, -60 + k * 4)], 1.4, '#e6ebee'), 146 - k * 9) for k in range(6))
+    s += pth('M118 154C130 122 180 124 222 144C256 160 262 186 226 204C184 222 128 206 118 152Z', grad(G))
+    neck = bez((132, 156), (84, 128), (106, 78), 14) + bez((106, 78), (118, 52), (98, 40), 10)[1:]; s += pth('M' + 'L'.join(f'{x:.1f} {y:.1f}' for x, y in neck), 'none', '#aab4bb', 21) + pth('M' + 'L'.join(f'{x:.1f} {y:.1f}' for x, y in neck[13:]), 'none', '#c0342a', 19)
+    for x, y in neck[:15]: s += ''.join(at(x + R.uniform(-9, 9), y + R.uniform(-7, 7), brushed([(0, 0), (R.uniform(-2, 2), 10)], 2.6, R.choice(('#dfe5e8', '#8d99a3', '#c5ced4'))), 0) for _ in range(6))
+    for x, y in neck[14:]: s += ''.join(at(x + R.uniform(-8, 8), y + R.uniform(-5, 5), brushed([(0, 0), (R.uniform(-2, 2), 7)], 2.4, R.choice(('#e2573a', '#97201a', '#c93a2a'))), 0) for _ in range(5))
+    for row in range(7):
+        for k in range(8): u = k / 7; s += at(130 + row * 14 + u * 8, 128 + row * 5 + u * (54 - row * 3), petal(30 + row * 2.5, 8.5, D if row == 6 or (row * 3 + k) % 7 == 0 else G, False, False) + brushed([(0, -4), (0, -25)], 1, '#eef2f4'), 112 + R.uniform(-6, 6))
+    s += pth('M112 36C108 18 84 18 78 32C74 46 90 56 104 52C112 50 114 44 112 36Z', grad(H)) + pth('M84 24C92 16 106 18 110 28C102 24 92 24 84 24Z', '#c7cbb4') + pth('M82 32C62 36 42 44 26 53C44 54 66 50 86 45Z', grad(('#5b6250', '#a5aa8c'))) + brushed(bez((82, 41), (56, 45), (28, 53)), 1.6, '#3b4034')
+    return 310, 300, s + circ(93, 33, 5, '#f0a020') + circ(93, 33, 2.8, '#0c0b0d') + circ(91.8, 31.8, 1.1, '#fff')
+def stamp_lucknow():
+    """No country's stamp: the great gateway at sunrise, with perforated edges."""
+    holes = ''.join(circ(x, y, 3.6, '#000') for k in range(0, 13) for x, y in ((k * 10, 0), (k * 10, 150))) + ''.join(circ(x, k * 10, 3.6, '#000') for k in range(0, 16) for x in (0, 120)); s = f'<mask id="perf"><rect width="120" height="150" fill="#fff"/>{holes}</mask><g mask="url(#perf)">' + rect(0, 0, 120, 150, '#f4ead2') + rect(11, 11, 98, 128, grad(('#f2c08a', '#c6808e'))) + circ(84, 44, 12, '#f9e3a8')
+    s += rect(11, 92, 98, 34, '#8b5a34') + ''.join(pth(f'M{x} 126V108Q{x + 4} 100 {x + 8} 108V126Z', '#4a2a1c') for x in (14, 25, 87, 98)) + pth('M28 126V84C28 62 44 48 60 34C76 48 92 62 92 84V126Z', '#b98242') + pth('M36 126V86C36 70 48 58 60 48C72 58 84 70 84 86V126Z', '#f1dfb4') + pth('M43 126V90C43 78 51 69 60 61C69 69 77 78 77 90V126Z', '#7a4326') + pth('M52 126V108Q60 96 68 108V126Z', '#f2c08a')
+    s += ''.join(brushed([(60 + q * 32 * math.sin(t), 84 - 44 * math.cos(t) - 1), (60 + q * 37 * math.sin(t), 84 - 51 * math.cos(t) - 1)], 2.2, '#8b5a34') for q in (-1, 1) for t in [k * .22 for k in range(7)]) + rect(56, 25, 8, 10, '#b98242') + circ(60, 24, 5, '#b98242') + rect(11, 126, 98, 13, '#5c7a45')
+    return 120, 150, s + rect(11, 11, 98, 128, 'none', f'stroke="{GULAB[0]}" stroke-width="2.6"') + rect(15, 15, 90, 120, 'none', f'stroke="{CREAM}" stroke-width="1"') + '</g>'
+
 # ---------------------------------------------------------------- from drawing to painting
 def chrome(img, W, H, kind, q=.8):
     """Any picture to PNG or WebP."""
@@ -209,6 +275,8 @@ CITIES = {
         marks={'1947': ('26 OCT', '1947'), '1990': ('JAN', '1990'), '2024': ('8 OCT', '2024')}, cards={'1947': ('Srinagar airfield', '#3a2413', ()), '1990': ('The Valley', '#1b2138', ('--snow',)), '2024': ('Voting day', '#4a2412', ())}),
     'delhi': dict(scenes='scenes_delhi.py', foot='roofs', art={'border': (tiles, 2.4, 1.2, .74, .9), 'corner': (patang, 3, 1.7, .76, 1.4), 'bird': (pigeon, 3, 1.3, .8, 1.5), 'stamp': (stamp_delhi, 5, 1.8, .8, .7)},
         marks={'1984': ('NOV', '1984'), '2020': ('FEB', '2020'), '2026': ('25 JUL', '2026')}, cards={'1984': ('East Delhi', '#2a1210', ()), '2020': ('North East Delhi', '#1d1f25', ()), '2026': ('Jantar Mantar', '#4a1a12', ())}),
+    'lucknow': dict(scenes='scenes_lucknow.py', foot='rumi', art={'border': (chikan, 2.4, 1.2, .74, .8), 'corner': (dupatta, 3, 1.7, .76, 1.3), 'bird': (sarus, 3, 1.3, .8, 1.5), 'stamp': (stamp_lucknow, 5, 1.8, .8, .7)},
+        marks={'1995': ('2 JUN', '1995'), '2010': ('27 OCT', '2010'), '2020': ('30 SEP', '2020')}, cards={'1995': ('State Guest House', '#161a30', ()), '2010': ('Morning walk', '#3a2a1c', ()), '2020': ('Special court', '#2c160c', ())}),
 }
 def names(city): c = CITIES[city]; return [*c['art'], *(f'mark-{y}' for y in c['marks']), 'paper', 'foot', *(y + s for y in c['cards'] for s in ('', '-tall'))]
 def save(path):

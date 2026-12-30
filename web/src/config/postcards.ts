@@ -87,4 +87,39 @@ export const POSTCARDS: Record<string, PostcardSet | undefined> = {
       },
     ],
   },
+  lucknow: {
+    place: 'Lucknow', line: 'Three times power got away with it',
+    cards: [
+      {
+        id: '1995', year: '1995', date: '2 June 1995', title: 'They came for Mayawati',
+        alt: 'A crowd with sticks and red and green flags pushes through the gates of a dark guest house, where one upstairs window is lit',
+        text: 'Mayawati’s BSP pulled out of Mulayam Singh Yadav’s government. Samajwadi Party men stormed the state guest house where she was meeting her MLAs. She locked herself in a room as they hurled abuse and beat on the door. His government was sacked; the next day she was Chief Minister. In 2019 the parties joined hands, and her case against him was reportedly dropped.',
+        sources: [
+          { name: 'The attack', url: 'https://mangalorean.com/how-june-2-changed-the-political-landscape-of-uttar-pradesh' },
+          { name: 'Case dropped', url: 'https://www.india.com/news/india/1995-guest-house-scandal-at-akhileshs-request-mayawati-withdraws-case-against-mulayam-3835171/' },
+        ],
+      },
+      {
+        id: '2010', year: '2010', date: '27 October 2010', title: 'Two doctors shot dead',
+        alt: 'A misty morning road strewn with files, banknotes, spectacles and a stethoscope, a rusting ambulance, and two men riding away on a motorcycle',
+        text: 'Under Mayawati’s government, over Rs 5,500 crore of health money went unaccounted for. Lucknow’s medical chief, Vinod Arya, was shot dead; months later, so was his successor, B.P. Singh. Their deputy, a suspect, died in jail; the CBI called it suicide. One gunman got life in 2024. Her minister Babu Singh Kushwaha, arrested in 2012, is now a Samajwadi MP. His case is still in court.',
+        sources: [
+          { name: 'The money', url: 'https://www.theweek.in/news/india/2024/07/03/nrhm-corruption-case-life-imprisonment-for-prime-accused-for-killing-2-chief-medical-officers.html' },
+          { name: 'Verdict', url: 'https://www.tribuneindia.com/news/india/cbi-court-sentences-man-to-life-imprisonment-for-killing-2-cmos-in-lucknow-636414' },
+          { name: 'Arrest', url: 'https://www.dnaindia.com/india/report-nrhm-scam-cbi-arrests-bs-kushwaha-ram-prasad-jaiswal-1657990' },
+          { name: 'Case today', url: 'https://bharatsamachartv.in/prayagraj-sp-mp-babu-singh-kushwaha-challenges-nrhm-scam-case-in-allahabad-high-court-seeks-quashing-of-charge-sheet/' },
+        ],
+      },
+      {
+        id: '2020', year: '2020', date: '30 September 2020', title: '32 accused, nobody guilty',
+        alt: 'An empty courtroom with rows of empty chairs, walls of old case files, and one broken brick labelled evidence on the table',
+        text: 'In 1992 a mob tore down the Babri Masjid in Ayodhya. BJP Chief Minister Kalyan Singh had promised the Supreme Court it would be safe. An official inquiry found the demolition was planned. The Supreme Court called it an “egregious violation of the rule of law”. After 28 years, a Lucknow court found no proof of a conspiracy and acquitted all 32 surviving accused, L.K. Advani among them.',
+        sources: [
+          { name: 'Verdict', url: 'https://gulfnews.com/world/asia/india/all-acquitted-in-babri-masjid-demolition-case-1.1601444652860' },
+          { name: 'Inquiry', url: 'https://en.wikipedia.org/wiki/Demolition_of_the_Babri_Masjid' },
+          { name: 'Promise', url: 'https://en.wikipedia.org/wiki/Kalyan_Singh' },
+        ],
+      },
+    ],
+  },
 }
