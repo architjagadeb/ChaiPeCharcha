@@ -7,3 +7,6 @@ dist/
 .claude/
 *.blend1
 __pycache__/
+
+# Renders under the painted postcards, made again by art/postcards/draw.py
+art/postcards/render/

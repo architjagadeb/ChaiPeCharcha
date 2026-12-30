@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
+import { POSTCARDS } from '../config/postcards'
 import { DRIVER, END, SHARE, STOPS } from '../config/ride'
+import { picture, Postcards } from './Postcards'
 import type { RideState } from './useRide'
 import { tv } from './tv'
 import { useRideSong } from './useRideSong'
@@ -13,10 +15,18 @@ export function RideCard({ ride: { view, to, here }, onNext, onSkip, onAgain, on
   const dialog = useRef<HTMLDialogElement>(null)
   const [ended, setEnded] = useState(false)
   const [note, setNote] = useState('')
+  const [seen, setSeen] = useState<string>() // the stop whose postcards were put away
   useEffect(() => { dialog.current?.showModal(); dialog.current?.focus() }, [])
 
   const stop = STOPS[to]
   const last = to === STOPS.length - 1
+  const halted = here && view !== 'loading'
+  const cards = halted && seen !== stop.id ? POSTCARDS[stop.id] : undefined
+  const coming = halted ? undefined : POSTCARDS[stop.id]
+  // The art is fetched on the way, so the cards do not drop in blank
+  useEffect(() => {
+    if (coming) for (const name of ['foot', 'corner', 'kingfisher', 'paper', 'border', 'stamp', ...coming.cards.flatMap((c) => [picture(c.id), `mark-${c.id}`])]) new Image().src = `/postcards/${name}.webp`
+  }, [coming])
   const share = async () => {
     const link = `${window.location.origin}/`
     try {
@@ -26,14 +36,14 @@ export function RideCard({ ride: { view, to, here }, onNext, onSkip, onAgain, on
       if ((error as Error).name !== 'AbortError') setNote('Share nahi ho paya')
     }
   }
-  const again = () => { setEnded(false); setNote(''); onAgain() }
+  const again = () => { setEnded(false); setNote(''); setSeen(undefined); onAgain() }
 
   return (
-    <dialog ref={dialog} className="ride" data-view={view} tabIndex={-1} aria-label="Auto ride, Kashmir se Kanyakumari" onClose={onLeave}>
-      <ol className="ride-line" aria-label="Stops">
+    <dialog ref={dialog} className="ride" data-view={view} data-cards={cards ? 'true' : undefined} tabIndex={-1} aria-label="Auto ride, Kashmir se Kanyakumari" onClose={onLeave} onCancel={(e) => { if (cards) e.preventDefault() }}>
+      <ol className="ride-line" aria-label="Stops" inert={!!cards}>
         {STOPS.map((s, i) => <li key={s.id} data-past={i < to || (i === to && here)} aria-current={i === to ? 'step' : undefined}><span>{s.name}</span></li>)}
       </ol>
-      <button type="button" className="ride-exit" onClick={() => dialog.current?.close()}>Utar jao</button>
+      <button type="button" className="ride-exit" inert={!!cards} onClick={() => dialog.current?.close()}>Utar jao</button>
 
       {!song.broken && (
         <div className="ride-song">
@@ -45,9 +55,11 @@ export function RideCard({ ride: { view, to, here }, onNext, onSkip, onAgain, on
         </div>
       )}
 
-      <section className="ride-card" data-open={here || view === 'loading'}>
+      {cards && <Postcards key={stop.id} set={cards} onClose={() => { setSeen(stop.id); dialog.current?.focus() }} />}
+
+      <section className="ride-card" data-open={here || view === 'loading'} inert={!!cards}>
         <div role="status">
-          {view === 'loading' ? <><h2>{DRIVER.name}</h2><p>{DRIVER.start}</p></>
+          {cards ? null : view === 'loading' ? <><h2>{DRIVER.name}</h2><p>{DRIVER.start}</p></>
             : ended ? <><h2>{END.title}</h2><p className="ride-fare">Kiraya: <strong>{END.fare}</strong></p><p>{END.bill}</p></>
               : here ? <><h2>{stop.name} <small>{stop.place}</small></h2><p>{stop.story}</p></>
                 : <p>Agla stop: <strong>{stop.name}</strong></p>}

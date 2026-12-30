@@ -15,7 +15,7 @@ Chai Pe Charcha is a political parody that runs in the browser. You are a custom
 The jokes are in Hinglish. The street, the stall and seven Indian cities were modelled in Blender with Python scripts, and those scripts are in this repo.
 
 > [!IMPORTANT]
-> **This is satire.** Every line was written for this site. None of it is a real quote, and nothing here is a factual claim about a real person. It is not affiliated with or endorsed by any politician or party, and the jokes go in every direction.
+> **This is satire.** Every joke was written for this site. None of the lines are real quotes, and the jokes make no factual claims about real people. It is not affiliated with or endorsed by any politician or party, and the jokes go in every direction. The one exception is the [postcards](#postcards) on the auto ride: those are history, with their sources on the back.
 
 ## Contents
 
@@ -81,6 +81,10 @@ Seven stops, each with its own landmark, weather, traffic, song and story. Tunne
 | <img src="docs/readme/ride-lucknow.jpg" alt="Rumi Darwaza with kebab and paan shops"><br>**3. Lucknow**, Rumi Darwaza, tongas and kites | <img src="docs/readme/ride-kolkata.jpg" alt="Howrah Bridge lit up at dusk"><br>**4. Kolkata**, Howrah Bridge, trams and ferries |
 | <img src="docs/readme/ride-mumbai.jpg" alt="Mumbai in the monsoon, with a wet road"><br>**5. Mumbai**, Marine Drive in the monsoon, with the Gateway of India | <img src="docs/readme/ride-bengaluru.jpg" alt="Vidhana Soudha at night behind a traffic jam"><br>**6. Bengaluru**, Vidhana Soudha and a traffic jam |
 | <img src="docs/readme/ride-kanyakumari.jpg" alt="Sunset over the sea at Kanyakumari"><br>**7. Kanyakumari**, sunset where three seas meet | |
+
+### Postcards
+
+At Srinagar the street turns black and white, and a page painted like Kashmiri papier-mâché opens over it. A red thread leads through three postcards: 1947, 1990 and 2024. Turn each one over to read what happened and who was responsible, then tap anywhere and the thread runs on to the next. The other cities do not have postcards yet.
 
 ### बहस मंडी: debate the vegetable seller
 
@@ -211,6 +215,8 @@ ChaiPeCharcha/
 │   │   ├── models/         Characters, full size and phone size (_s)
 │   │   ├── street/         The tapri and its street, for each time of day
 │   │   ├── ride/           The seven cities, the auto and the traffic
+│   │   ├── postcards/      Postcards and their page
+│   │   ├── fonts/          Handwriting on the postcards
 │   │   └── voices/         Recorded lines
 │   ├── src/
 │   │   ├── config/         Lines, characters, stops, songs, timetables
@@ -222,7 +228,9 @@ ChaiPeCharcha/
 │   └── model-backups/      Earlier versions of the characters
 ├── blender/
 │   ├── street/             Builds and bakes the tapri and its street
-│   └── ride/               Builds and bakes the cities, auto and traffic
+│   ├── ride/               Builds and bakes the cities, auto and traffic
+│   └── postcards/          Scenes under the postcards
+├── art/                    Drawing and painting scripts for the postcards
 └── docs/                   Early design notes and screenshots
 ```
 
@@ -237,6 +245,7 @@ Most of the writing is in `web/src/config`, away from the 3D code.
 | Newspaper front pages | `akhbaar.ts` |
 | Debate topics and the seller's lines | `debateTopics.js` |
 | Ride stops, stories and songs | `ride.ts` |
+| Postcards: their text and sources | `postcards.ts` |
 | Radio playlist | `radio.ts` |
 | Lighting and weather for each time of day | `scenes.ts` |
 | When vehicles pass | `traffic.ts` |
@@ -283,6 +292,14 @@ node scripts/shrink-models.mjs           # all of them, or name some: rahul mama
 
 This packs `model-originals/*.glb` into full-size and phone-size copies. The original Blender files for the characters are not in this repo.
 
+**The postcards** start as Blender scenes and drawn flowers. A Python script then repaints them stroke by stroke, and Chrome saves the result. From `art/postcards`, on a Mac with Blender and Chrome installed:
+
+```bash
+python3 draw.py                          # all of them, or name some: 1947 1990-tall corner
+```
+
+The scenes are in `blender/postcards/scenes.py` and the brushwork is in `paint.py`. Renders are kept in `art/postcards/render`, which is not in the repo. Delete a scene's files there after you change it.
+
 ## Privacy
 
 - **Visitor count:** adds one per browser and remembers that in local storage. The store holds only the total.
@@ -326,5 +343,7 @@ If you suggest a joke, aim it at politics and power. Real quotes, factual claims
 Made with ❤️ by [Archit](https://architjagadeb.vercel.app/).
 
 Songs play through YouTube and belong to their owners. No music files are stored in this repo.
+
+Other people's work is listed in [CREDITS.md](CREDITS.md).
 
 There is no open-source licence yet. You are welcome to read the code and learn from it, but please ask before you reuse the code, models or artwork.
